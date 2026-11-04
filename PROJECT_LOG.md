@@ -268,3 +268,29 @@
 - **Verified:**
   - Verified clean working trees (`git status --short` empty) across `firmware/`, `controller/`, `model_training/`, and root repository.
 - **Status:** Completed
+
+### [2026-11-04] - Project-Wide File and Directory Naming Alignment
+- **Requested:** Rename `firmware/test/test_native_controller.cpp`, `model_training/`, and `model_training/perception/traffic_perception.py` so names are consistent throughout the project.
+- **Changed:**
+  - `firmware/`:
+    - Renamed `firmware/test/test_native_controller.cpp` -> `firmware/test/test_traffic_controller.cpp` to match `TrafficController.hpp` and sibling unit test naming (`test_signal_outputs.cpp`, `test_telemetry_receiver.cpp`, `test_runtime_profiler.cpp`).
+    - Updated `firmware/.gitignore` (`test/test_traffic_controller`) and comment reference in `firmware/test/test_traffic_controller.cpp:292`.
+  - `vision/` (formerly `model_training/`):
+    - Renamed submodule directory `model_training` -> `vision` and updated `.gitmodules` and `.git/config` submodule key to `[submodule "vision"]`.
+    - Renamed `vision/perception/traffic_perception.py` -> `vision/perception/pipeline.py`.
+    - Updated dataset paths in `vision/configs/data.yaml`, `vision/configs/data_combined.yaml`, and `vision/configs/data_visdrone_val.yaml` to `/Users/dhritiman/Documents/dev/atcs/vision/dataset`.
+- **Verified:**
+  - Compiled and ran `firmware/test/test_traffic_controller.cpp`: 17/17 tests PASSED.
+  - Bytecode-compiled all 13 Python modules in `vision/` (`py_compile`): ALL PASSED.
+  - Verified `git submodule status` and confirmed zero stale code/config references across `firmware/`, `controller/`, `vision/`, and root configs.
+- **Status:** Completed
+
+### [2026-11-04] - Repository Commit: Project-Wide Naming Alignment
+- **Requested:** Commit the file and submodule renaming changes across `firmware`, `vision`, and the root repository.
+- **Changed:**
+  - Committed `firmware` submodule (`1700f60`: renamed `test_native_controller.cpp` -> `test_traffic_controller.cpp`, updated `.gitignore`).
+  - Committed `vision` submodule (`61fbd59`: renamed `perception/traffic_perception.py` -> `perception/pipeline.py`, updated dataset YAML paths).
+  - Committed root repository (`model_training` -> `vision` submodule move, `.gitmodules`, `PROJECT_LOG.md`, updated submodule pointers).
+- **Verified:**
+  - Verified clean working trees (`git status --short` empty) across root and all submodules (`controller`, `firmware`, `vision`).
+- **Status:** Completed
