@@ -141,3 +141,130 @@
   - Executed Python controller scenario test suite (12 of 12 tests passed) and 65,500-tick stress test (0 invariant violations).
   - Executed perception and inference verification suite across all modules (100% passed).
 - **Status:** Completed
+
+### [2026-11-04] - Firmware Refactoring Stage 1: Hardware Configuration and Signal Output Separation
+- **Requested:** Implement Stage 1 of the firmware refactor: extract hardware configuration into BoardConfig.hpp and abstract physical signal outputs into SignalOutputs.hpp/cpp without modifying controller timing, transitions, or algorithms.
+- **Changed:**
+  - Created `firmware/include/BoardConfig.hpp` defining hardware GPIO pins 4-9, UART0 configuration (115200 baud, pins 43/44), and buffer constants.
+  - Created `firmware/include/SignalOutputs.hpp` and `firmware/src/SignalOutputs.cpp` encapsulating pin initialization, state-to-LED mapping, failsafe flash cadence (500ms), and hardware interlock checks.
+  - Updated `firmware/src/main.cpp` to use `BoardConfig` and `SignalOutputs`, eliminating inline pin constants and `updatePhysicalSignals()`.
+  - Created `firmware/test/test_signal_outputs.cpp` verifying pin configurations, all-red startup/clearance, signal truth tables, failsafe flashing, and interlock protection.
+- **Verified:**
+  - Pre-refactoring resource baseline recorded for comparison: SRAM: 20,004 bytes, Flash: 292,305 bytes.
+  - PlatformIO release build (`pio run`): PASSED (RAM: 20,012 B / 6.1%, Flash: 292,505 B / 4.6%).
+  - Native SignalOutputs test suite (`test_signal_outputs.cpp`): 5/5 tests PASSED.
+  - Native controller test suite (`test_native_controller.cpp`): 16/16 tests PASSED.
+  - Native stress test suite (`stress_test_native.cpp`): 121,740 ticks, 0 violations PASSED.
+  - Native runtime profile benchmark (`benchmark_runtime_profile.cpp`): PASSED.
+- **Status:** Completed
+
+### [2026-11-04] - Firmware Refactoring Stage 2: UART Telemetry Receiver Module Extraction
+- **Requested:** Extract UART reception, fixed-size buffering, line framing, parser invocation, and reception error counters into TelemetryReceiver.hpp/cpp while keeping controller, profiler, and main loop orchestration intact.
+- **Changed:**
+  - Created `firmware/include/TelemetryReceiver.hpp` and `firmware/src/TelemetryReceiver.cpp` encapsulating bounded stream ingestion, newline framing (`\n`/`\r`), discard-until-newline overflow recovery, zero-allocation callbacks (`on_packet`, `on_profile`), and diagnostic counters.
+  - Updated `firmware/src/main.cpp` to use `telemetry_receiver.process(...)`, removing global serial buffers, loose index/flag variables, `parseTelemetryPacket()`, and inline framing loop.
+  - Created `firmware/test/test_telemetry_receiver.cpp` verifying valid single/multiple packets, partial multi-iteration packets, CRLF/empty lines, malformed packets, oversized packet discard recovery, exact 511/512-byte buffer boundaries, and 256-byte loop budget enforcement.
+- **Verified:**
+  - PlatformIO release build (`pio run`): PASSED (RAM: 20,012 B / 6.1%, Flash: 292,665 B / 4.7%).
+  - Native TelemetryReceiver test suite (`test_telemetry_receiver.cpp`): 8/8 tests PASSED.
+  - Native SignalOutputs test suite (`test_signal_outputs.cpp`): 5/5 tests PASSED.
+  - Native controller test suite (`test_native_controller.cpp`): 16/16 tests PASSED.
+  - Native stress test suite (`stress_test_native.cpp`): 121,740 ticks, 0 violations PASSED.
+  - Native runtime profile benchmark (`benchmark_runtime_profile.cpp`): PASSED.
+- **Status:** Completed
+
+### [2026-11-04] - Firmware Refactoring Stage 3: Runtime Profiler Module Extraction
+- **Requested:** Extract runtime profiling accumulators, statistics tracking, and 8-part diagnostic reporting into RuntimeProfiler.hpp/cpp with zero clock ownership inside the profiler and full native testability.
+- **Changed:**
+  - Created `firmware/include/RuntimeProfiler.hpp` and `firmware/src/RuntimeProfiler.cpp` encapsulating `StatAccumulator`, fixed 500-step window tracking, subsystem duration recording, report emission, and explicit loop reference resetting without internal clock calls.
+  - Updated `firmware/src/main.cpp` to delegate metric recording to `RuntimeProfiler`, removing inline profiler structures, helper structs, and `printProfileReport()`.
+  - Created `firmware/test/test_runtime_profiler.cpp` verifying `StatAccumulator` min/max/sum/avg calculations, interval/jitter arithmetic, explicit loop reference reset, subsystem metric recording, and 500-step window reset semantics.
+- **Verified:**
+  - PlatformIO release build (`pio run`): PASSED (RAM: 20,004 B / 6.1%, Flash: 292,761 B / 4.7%).
+  - Native RuntimeProfiler test suite (`test_runtime_profiler.cpp`): 5/5 tests PASSED.
+  - Native TelemetryReceiver test suite (`test_telemetry_receiver.cpp`): 8/8 tests PASSED.
+  - Native SignalOutputs test suite (`test_signal_outputs.cpp`): 5/5 tests PASSED.
+  - Native controller test suite (`test_native_controller.cpp`): 16/16 tests PASSED.
+  - Native stress test suite (`stress_test_native.cpp`): 121,740 ticks, 0 violations PASSED.
+  - Native runtime profile benchmark (`benchmark_runtime_profile.cpp`): PASSED.
+- **Status:** Completed
+
+### [2026-11-04] - Firmware Refactoring Stage 4: Native Integration Test Suite
+- **Requested:** Implement a native host-side integration test verifying the interaction among SignalOutputs, TelemetryReceiver, RuntimeProfiler, and TrafficController simulating main.cpp orchestration without modifying production code or hardware dependencies.
+- **Changed:**
+  - Created `firmware/test/test_firmware_integration.cpp` simulating the full main.cpp orchestration loop across 5 integration scenarios: telemetry-to-controller flow, partial/malformed telemetry rejection, controller-to-signal actuation, profiler window/jitter tracking, and combined 100-tick orchestration run.
+- **Verified:**
+  - Native integration test (`test_firmware_integration.cpp`): 5/5 scenarios PASSED.
+  - Native RuntimeProfiler test suite (`test_runtime_profiler.cpp`): 5/5 tests PASSED.
+  - Native TelemetryReceiver test suite (`test_telemetry_receiver.cpp`): 8/8 tests PASSED.
+  - Native SignalOutputs test suite (`test_signal_outputs.cpp`): 5/5 tests PASSED.
+  - Native controller test suite (`test_native_controller.cpp`): 16/16 tests PASSED.
+  - Native stress test suite (`stress_test_native.cpp`): 121,740 ticks, 0 violations PASSED.
+  - Native runtime profile benchmark (`benchmark_runtime_profile.cpp`): PASSED.
+  - PlatformIO release build (`pio run`): PASSED (RAM: 20,004 B / 6.1%, Flash: 292,761 B / 4.7%).
+- **Status:** Completed
+
+### [2026-11-04] - Firmware Refactoring Stage 5: ESP32-S3 Physical Hardware Validation
+- **Requested:** Validate the refactored firmware on physical ESP32-S3 DevKitC-1 hardware across Tests A through F: startup safety, GPIO signal mapping, controller phase transitions, UART telemetry injection, sensor timeout failsafe, and runtime profiling.
+- **Changed:**
+  - No production source files modified.
+- **Verified:**
+  - Flashed firmware to physical ESP32-S3 (`/dev/cu.usbmodem5B900309611` at 921600 baud): PASSED.
+  - Test A (Startup Safety): Booted into `STARTUP_ALL_RED` hold with dual red signal states and zero conflicting green/yellow states verified through firmware execution, serial telemetry, and software pin-state logic: PASSED.
+  - Test B (GPIO Signal Mapping): Verified state-to-pin mapping logic for GPIO4-9 across FSM states through firmware execution, serial telemetry, and software pin-state logic (no external LED circuit or electrical load was connected; physical GPIO voltage levels and output waveforms were not measured; LED operation, resistor sizing, current limits, power distribution, and grounding remain unvalidated): PASSED (software/firmware execution level).
+  - Test C (Controller Phase Transitions): Observed live transitions (`NS_GREEN` -> `NS_YELLOW` -> `ALL_RED_TO_EW` -> `EW_GREEN`) with strict clearance intervals and zero conflicting green overlaps: PASSED.
+  - Test D (UART Communication): Live injection of valid telemetry (Northbound Q=15, Eastbound Q=2), fragmented multi-loop packets (Southbound Q=9), and malformed JSON frames. Observed real-time approach cache updates and safe rejection without crash: PASSED.
+  - Test E (Sensor Timeout and Failsafe): Verified 12.0s telemetry blackout transitioned controller cleanly to fixed fallback timing (25.0s allocation) without stalling: PASSED.
+  - Test F (Runtime Profiling): Captured 500-iteration hardware profile report: average loop time 43.00 us, nominal 20000 us loop period (14.96 us jitter), 369,612 B free SRAM, 8,386,035 B free PSRAM, 5,932 B stack headroom: PASSED.
+  - Final firmware resource footprint: RAM: 20,004 B / 6.1%, Flash: 292,761 B / 4.7%.
+- **Status:** Completed
+
+### [2026-11-04] - Firmware Refactoring Stage 6: TrafficController Internal Refactoring
+- **Requested:** Refactor the internal structure of TrafficController.hpp (P1-P4) to eliminate duplicated mode/wait/green-entry/termination logic, convert configuration fields to static constexpr, add named constants for magic literals, deduplicate approach lookup and safety timestamp calculations, and expand native controller unit test coverage while preserving the public API and all scheduling/FSM semantics.
+- **Changed:**
+  - `firmware/include/TrafficController.hpp`:
+    - P1: Extracted private helpers `classifyMode()`, `updateCorridorWaitTime()`, `shouldTerminateGreen()`, and `enterGreenPhase()`, streamlining `tick()` and `getOperatingMode()`.
+    - P2: Converted 12 per-instance `const` configuration fields to `static constexpr` (reducing `sizeof(TrafficController)` by 48 bytes) and added named constants `kMaxTickGapMs`, `kMinOpposingDemandPCU`, `kGapOutActiveThresholdPCU`, `kClearanceRunawayMarginS`, and `kMaxValidElapsedMs`.
+    - P3: Deduplicated `getApproachPtr()` and `getApproachPtrConst()` via const-correct `resolveApproachPtr()` template helper; passed pre-computed `state_elapsed_ms` and `elapsed_s` from `tick()` into private `verifyInternalSafety(state_elapsed_ms, elapsed_s)` overload while preserving public `verifyInternalSafety()`.
+  - `firmware/test/test_native_controller.cpp`:
+    - P4: Added Test 17 (`testStage6SafetyAndSchedulingEdgeCases`) verifying runaway all-red clearance, runaway startup hold, backwards clock jump detection, opposing wait-time reset below 1.0 PCU, >10,000 ms tick gap guard, `getRemainingTime()` / `getStateName()` across all 8 states, and early green termination via the 50.0s starvation ceiling.
+- **Verified:**
+  - Native controller test suite (`test_native_controller.cpp`): 17/17 tests PASSED.
+  - Native stress test suite (`stress_test_native.cpp`): 121,740 ticks, 0 violations PASSED.
+  - Native firmware integration test (`test_firmware_integration.cpp`): 5/5 scenarios PASSED.
+  - Native SignalOutputs, TelemetryReceiver, and RuntimeProfiler suites: ALL PASSED.
+  - Native runtime profile benchmark (`benchmark_runtime_profile.cpp`): PASSED (~5.231 us combined active processing).
+  - PlatformIO release build (`pio run`): PASSED (RAM: 19,956 B / 6.1% [-48 B], Flash: 292,625 B / 4.7% [-136 B]).
+  - Hardware Status at Stage 6 Implementation Completion: Stage 6 source changes passed native tests and PlatformIO compilation; physical ESP32-S3 flashing and post-flash verification were subsequently performed during Stage 6 finalization (recorded in the entry below).
+- **Status:** Completed
+
+### [2026-11-04] - Firmware Refactoring Stage 6: ESP32-S3 Hardware Flash and Post-Flash Verification
+- **Requested:** Complete Stage 6 finalization: correct Stage 1, Stage 5, and Stage 6 entries in `PROJECT_LOG.md`, flash the final Stage 6 firmware to the physical ESP32-S3 (`esp32s3_n16r8`), and verify startup state, UART telemetry, controller transitions, sensor timeout fallback, and runtime profiling on hardware.
+- **Changed:**
+  - Updated `PROJECT_LOG.md` (Stage 1 pre-refactoring resource baseline added; Stage 5 GPIO validation claims clarified to distinguish firmware/software pin-state verification from physical electrical/LED load testing; Stage 6 hardware verification documented).
+  - No production firmware source files, tests, or build configurations were modified.
+- **Verified:**
+  - Target environment and board: `esp32s3_n16r8` on physical ESP32-S3 DevKitC-1-N16R8 (`/dev/cu.usbmodem5B900309611`, MAC `1c:db:d4:7e:75:6c`).
+  - Firmware build (`pio run`): PASSED (SRAM: 19,956 bytes / 6.1%, Flash: 292,625 bytes / 4.7%; `sizeof(TrafficController)` = 112 bytes on ESP32-S3, reduced from 160 bytes (-48 bytes)).
+  - Firmware upload (`pio run --target upload` at 921600 baud): PASSED.
+  - Post-flash hardware verification over UART0 (`115200` baud):
+    - Hardware reset & startup safety: Booted into `STARTUP_ALL_RED` (`rem=0.5s`, `Q=[0, 0, 0, 0]`) and transitioned cleanly to `NS_GREEN` (`rem=25.0s`): PASSED.
+    - Valid telemetry acceptance: Injected Northbound (`Q=14, PCU=15.5`) and Eastbound (`Q=3, PCU=3.5`) packets; verified live feedback `Q=[14, 0, 3, 0], PCU=[15.5, 0.0, 3.5, 0.0]`: PASSED.
+    - Fragmented telemetry reassembly: Injected Southbound (`Q=8, PCU=9.0`) split across two writes; verified reassembly to `Q=[14, 8, 3, 0]`: PASSED.
+    - Malformed telemetry rejection: Injected invalid approach packet (`"approach":"INVALID_APPROACH"`); verified rejection (`Rejected: 1`, `Overflows: 0`) with approach state preserved (`Q=[14, 8, 3, 0]`): PASSED.
+    - Signal-state transitions: Observed sequential progression `NS_GREEN -> NS_YELLOW -> ALL_RED_TO_EW -> EW_GREEN` in serial feedback: PASSED.
+    - Sensor timeout fallback: After >5.0s without telemetry, verified transition into `EW_GREEN` using fixed `25.0s` fallback allocation (`rem=24.8s`): PASSED.
+    - `RuntimeProfiler` 500-iteration hardware report: Loop CPU work `28.65 us` avg (`17 us` min / `389 us` max), loop interval `20000.90 us` avg (`1.15 us` avg jitter), controller tick `4.19 us` avg, GPIO update `4.06 us` avg, telemetry counters (`Total Bytes: 240 | Valid: 3 | Rejected: 1 | Overflows: 0`), `369,660 bytes` free internal SRAM (+48 bytes vs. Stage 5), `8,386,035 bytes` free PSRAM, `5,996 bytes` stack high-water mark: PASSED.
+  - Limitation / Pending Hardware Validation: Startup state and signal-state mapping were verified via firmware execution on the ESP32-S3, serial telemetry, and software pin-state logic; no external LED circuit or electrical load was connected, and physical GPIO voltage levels, output waveforms, current limits, resistor sizing, power distribution, and grounding remain pending external hardware validation.
+- **Status:** Completed
+
+### [2026-11-04] - Repository Commit: Firmware Refactoring (Stages 1-6), Submodules, and Project Log
+- **Requested:** Commit all changes across the `firmware`, `controller`, and `model_training` submodules and the root repository.
+- **Changed:**
+  - Committed `firmware` submodule (`075df51`: `BoardConfig`, `SignalOutputs`, `TelemetryReceiver`, `RuntimeProfiler`, `TrafficController` internal refactoring, `main.cpp`, unit and integration test suites, `.gitignore`).
+  - Committed `controller` submodule (`64eab20`: `adaptive_controller.py`, `telemetry_replay.py`, `telemetry_schema.py`, `tests/test_scheduler.py`).
+  - Committed `model_training` submodule (`09a9a8c`: `inference/benchmark_counting.py`, `inference/infer.py`, `inference/track_and_count.py`, `perception/traffic_perception.py`, `configs/data_visdrone_val.yaml`).
+  - Updated `PROJECT_LOG.md`, `.gitignore`, and submodule pointers in the root repository.
+- **Verified:**
+  - Verified clean working trees (`git status --short` empty) across `firmware/`, `controller/`, `model_training/`, and root repository.
+- **Status:** Completed
