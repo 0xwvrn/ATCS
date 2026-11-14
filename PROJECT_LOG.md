@@ -294,3 +294,96 @@
 - **Verified:**
   - Verified clean working trees (`git status --short` empty) across root and all submodules (`controller`, `firmware`, `vision`).
 - **Status:** Completed
+
+### [2026-11-04] - Project Documentation Report & Google Doc Operating-Mode Alignment
+- **Requested:** Create and refine the beginner-friendly ATCS Project Documentation Report (`docs/ATCS_PROJECT_REPORT.md`) and synchronized ISO A4 Google Doc (`1uHExDZLZhmnsZKA9xyRraFcArLdTwEIAyFvK5T5AK0M`), and update them so `MODE_DEGRADED_PARTIAL` (partial sensor visibility: `2.0 PCU` fallback per missing leg, standard `10.0–45.0 s` `calculateGreenTime()` allocation, and gap-out disabled) is accurately distinguished from `MODE_FIXED_FALLBACK` (complete 4-camera blackout: fixed `25.0 s` green allocation).
+- **Changed:**
+  - Created and updated `docs/ATCS_PROJECT_REPORT.md` (15 chapters, Glossary, and Final Implementation-Status Summary; updated Sections 6.6, 6.7 Diagram 3, 6.8 Example 4, 12.2 Table 9, and 13.3 to reflect actual `MODE_DEGRADED_PARTIAL` vs. `MODE_FIXED_FALLBACK` behavior in `firmware/include/TrafficController.hpp` and `controller/adaptive_controller.py`).
+  - Synced the updated report and regenerated `diagram-3-decision.png` (`600 px` width) to Google Doc `1uHExDZLZhmnsZKA9xyRraFcArLdTwEIAyFvK5T5AK0M` with ISO A4 page dimensions (`595.28 pt x 841.89 pt`, `72 pt` margins) and custom `FIXED_WIDTH` columns summing to `451 pt` across all 13 tables.
+- **Verified:**
+  - Verified against `firmware/include/TrafficController.hpp` (lines 59–71, 146–182, 413–427), `firmware/test/test_traffic_controller.cpp`, and `controller/adaptive_controller.py` that `MODE_DEGRADED_PARTIAL` uses `calculateGreenTime()` (`10.0–45.0 s`) with `2.0 PCU` fallback per missing leg and disables gap-out, while `kFixedFallbackGreen = 25.0f` applies exclusively to `MODE_FIXED_FALLBACK` (all 4 approaches unobserved).
+  - Exported and inspected the 35-page A4 PDF from Google Doc `1uHExDZLZhmnsZKA9xyRraFcArLdTwEIAyFvK5T5AK0M` (`atcs_report_a4.pdf`) to verify table formatting, Diagram 3, and updated text on Pages 16–17, 28, and 31.
+- **Status:** Completed
+
+### [2026-11-14] - Hardware Shopping List, GPIO Wiring Guide, and Live Demo Plan Note
+- **Requested:** Save the physical LED circuit checklist, closed-loop live demo options, and current hardware inventory status (all parts in hand: `ESP32-S3`, 6 LEDs, 6 resistors, jumper wires, breadboard; header pin soldering scheduled for `2026-11-16`) to a reference note.
+- **Changed:**
+  - Created and updated `docs/NEXT_STEPS_AND_DEMO_PLAN.md` (and corresponding artifact `next_steps_and_demo_plan.md`) recording the complete hardware inventory in hand, pending header soldering on `2026-11-16`, `ESP32-S3` `GPIO 4`–`9` pin mapping (`BoardConfig.hpp`), hardware verification steps, and the three closed-loop live demonstration options.
+- **Verified:**
+  - Verified pin assignments (`GPIO 4`–`9`) against `firmware/include/BoardConfig.hpp` and confirmed `docs/NEXT_STEPS_AND_DEMO_PLAN.md` was updated cleanly.
+- **Status:** Completed
+
+
+### [2026-11-14] - Python Prototype: MODERATO 3-Regime Congestion Control and Flexible 2-Phase Topologies
+- **Requested:** Prototype the Japanese MODERATO 3-regime congestion control strategy and flexible 2-phase intersection topologies (`3-way` T-junction, `4-way`, `6-way`) in the Python simulator (`controller/`) first without modifying C++ firmware (`firmware/`), keeping a strict 2-phase NEMA TS2 sequence with zero phase skipping.
+- **Changed:**
+  - Updated `controller/telemetry_schema.py` to expand `CANONICAL_APPROACHES` (`N`, `S`, `E`, `W`, `NE`, `NW`, `SE`, `SW`) and support optional `inflow_pcu` field serialization and validation.
+  - Updated `controller/adaptive_controller.py` to add `ModeratoRegime` (`DELAY_MINIMUM`, `CONGESTION_CONTROL`, `BALANCED_CONTROL`), `IntersectionTopology` (`STANDARD_4WAY`, `T_JUNCTION_3WAY_NS_E`, `T_JUNCTION_3WAY_EW_N`, `SIX_WAY_2PHASE`), `evaluate_moderato_regime()`, asymmetric cycle step-down damping (`-10.0 s` max decrement per cycle), and 2-phase topology conflict validation, while keeping defaults (`enable_moderato=False`, `phase_approaches=STANDARD_4WAY`) 100% backward-compatible.
+  - Created `controller/tests/test_moderato_prototype.py` with 6 verification scenarios comparing Standard ATCS vs. MODERATO and testing 3-way and 6-way 2-phase topologies.
+- **Verified:**
+  - Ran `controller/telemetry_schema.py` self-test: PASSED.
+  - Ran existing suites `controller/tests/test_scheduler.py` (7/7 scenarios) and `controller/tests/test_adaptive_scenarios.py` (6/6 scenarios): ALL PASSED (100% backward compatibility).
+  - Ran new prototype suite `controller/tests/test_moderato_prototype.py` (6/6 scenarios): ALL PASSED.
+  - Confirmed `firmware/` and `vision/` submodules remain untouched.
+- **Status:** Completed
+
+### [2026-11-14] - Selectable IRC:93-1985 / Indo-HCM Timing Profiles (Option B 60s vs. Option C 75s)
+- **Requested:** Allow switching between Option B (Standard Indian Urban Arterial: `60.0 s` max green, `65.0 s` starvation) and Option C (Heavy Indian Metro Junction: `15.0 s` min green, `75.0 s` max green, `4.0 s` yellow, `2.0 s` all-red, `82.0 s` starvation) based on deployment context.
+- **Changed:**
+  - Updated `controller/adaptive_controller.py` to add `TimingProfileSpec`, `IRC93TimingProfile` (`BASELINE_45S`, `OPTION_B_URBAN_ARTERIAL`, `OPTION_C_HEAVY_METRO`), `timing_profile` initialization argument, and `apply_timing_profile()` runtime switcher.
+  - Updated `controller/tests/test_moderato_prototype.py` with Test 7 (`test_7_irc93_timing_profiles_option_b_and_c`) verifying Option B (`60.0 s` max green without premature starvation), Option C (`15.0 s` min green, `75.0 s` max green, `4.0 s` yellow, `2.0 s` all-red, `82.0 s` starvation), and runtime switching between profiles.
+- **Verified:**
+  - Ran `controller/telemetry_schema.py`, `controller/tests/test_scheduler.py` (7/7), `controller/tests/test_adaptive_scenarios.py` (6/6), and `controller/tests/test_moderato_prototype.py` (7/7): ALL PASSED.
+- **Status:** Completed
+
+### [2026-11-14] - Clean Naming for IRC:93-1985 Timing Profiles (`URBAN_ARTERIAL` and `HEAVY_METRO`)
+- **Requested:** Remove `OPTION_B` / `OPTION_C` labels from code and use `URBAN_ARTERIAL` and `HEAVY_METRO` directly as the profile names.
+- **Changed:**
+  - Updated `IRC93TimingProfile` in `controller/adaptive_controller.py` to define `URBAN_ARTERIAL`, `HEAVY_METRO`, and `BASELINE_45S`.
+  - Updated `test_7_irc93_timing_profiles_urban_arterial_and_heavy_metro()` in `controller/tests/test_moderato_prototype.py`.
+- **Verified:**
+  - Ran `controller/tests/test_moderato_prototype.py` (7/7 scenarios): ALL PASSED.
+- **Status:** Completed
+
+### [2026-11-14] - Concise Logging & Code Reduction in MODERATO Prototype Suite
+- **Requested:** Remove `print("=====")` divider banners, use clean single-line log headings, and keep code concise without losing functionality or readability.
+- **Changed:**
+  - Compacted `IRC93TimingProfile` in `controller/adaptive_controller.py`.
+  - Refactored `controller/tests/test_moderato_prototype.py` (reduced from 291 lines to 187 lines), replacing all `print("=====")` banners with concise single-line log headings and shared demand helpers.
+- **Verified:**
+  - Ran `controller/tests/test_moderato_prototype.py` (7/7 scenarios): ALL PASSED.
+- **Status:** Completed
+
+### [2026-11-14] - End-to-End Perception & C++ Firmware Integration (`inflow_pcu`, MODERATO, 3-Way Topologies, and IRC:93 Profiles)
+- **Requested:** Implement the changes step-by-step from `vision/perception/` (`inflow_pcu` estimation and telemetry) through to C++ `firmware/` (`TelemetryParser.hpp`, `TrafficController.hpp`, `main.cpp`, and `test_traffic_controller.cpp`).
+- **Changed:**
+  - Updated `vision/perception/traffic_analysis.py` (`LaneAwareQueueEstimator.smooth()`), `vision/perception/pipeline.py`, and `vision/perception/telemetry.py` to compute and transmit `"inflow_pcu"` (upstream stationary cluster PCU + moving corridor vehicle PCU) and support 6-way approach tags (`N, S, E, W, NE, NW, SE, SW`).
+  - Updated `firmware/include/TelemetryParser.hpp` to parse optional `"inflow_pcu"` into `ParsedTelemetry`.
+  - Updated `firmware/include/TrafficController.hpp` and `firmware/src/main.cpp` to add `ModeratoRegime`, `IRC93TimingProfile` (`PROFILE_BASELINE_45S`, `PROFILE_URBAN_ARTERIAL`, `PROFILE_HEAVY_METRO`), `IntersectionTopology` (`TOPOLOGY_STANDARD_4WAY`, `TOPOLOGY_T_JUNCTION_3WAY_NS_E`, `TOPOLOGY_T_JUNCTION_3WAY_EW_N`), and `inflow_pcu` handling.
+  - Updated `firmware/test/test_traffic_controller.cpp` with Test 18 (`testModeratoTopologiesAndIRC93Profiles`).
+- **Verified:**
+  - Bytecode-compiled `vision/perception/` modules and verified `LaneAwareQueueEstimator.smooth()` output (`inflow_pcu = 4.0`).
+  - Compiled and ran `firmware/test/test_traffic_controller.cpp`: 18/18 C++ tests PASSED.
+- **Status:** Completed
+
+### [2026-11-14] - Multi-Stage Cyclic Ring with Bounded Stage Omit & Double-Cycling (`A -> B -> A -> C`)
+- **Requested:** Implement System 1 multi-stage cyclic ring (`THREE_STAGE_NS_E_W` and `DOUBLE_CYCLE_NS_E_NS_W`: `A -> B -> A -> C`) with bounded stage omit (`max_stage_skips = 1` so an empty minor stage can be omitted once per cycle without indefinite starvation).
+- **Changed:**
+  - Updated `IntersectionTopology` and `AdaptiveTrafficController` in `controller/adaptive_controller.py` to support multi-stage rings (`THREE_STAGE_NS_E_W`, `DOUBLE_CYCLE_NS_E_NS_W`), `max_stage_skips`, and `_select_next_stage_idx()`.
+  - Updated `TrafficController` in `firmware/include/TrafficController.hpp` to add `TOPOLOGY_DOUBLE_CYCLE_NS_E_NS_W`, `getActiveStageIndex()`, and bounded EW sub-stage omit (`max_stage_skips_ = 1`).
+  - Added Test 8 (`test_8_multi_stage_omit_and_double_cycling`) in `controller/tests/test_moderato_prototype.py` and Case 5 in `firmware/test/test_traffic_controller.cpp`.
+- **Verified:**
+  - Ran `controller/tests/test_scheduler.py` (7/7), `controller/tests/test_adaptive_scenarios.py` (6/6), and `controller/tests/test_moderato_prototype.py` (8/8): ALL PASSED.
+  - Compiled and ran `firmware/test/test_traffic_controller.cpp` (18/18): ALL PASSED.
+- **Status:** Completed
+
+### [2026-11-14] - Repository Commit: MODERATO 3-Regime Control, Multi-Stage Topologies, `inflow_pcu`, and IRC:93 Profiles
+- **Requested:** Commit changes across `vision`, `controller`, `firmware`, and the root repository.
+- **Changed:**
+  - Committed `vision` submodule (`perception/pipeline.py`, `perception/telemetry.py`, `perception/traffic_analysis.py`).
+  - Committed `controller` submodule (`adaptive_controller.py`, `telemetry_schema.py`, `tests/test_moderato_prototype.py`).
+  - Committed `firmware` submodule (`include/TelemetryParser.hpp`, `include/TrafficController.hpp`, `src/main.cpp`, `test/test_traffic_controller.cpp`).
+  - Committed root repository (`PROJECT_LOG.md` and updated submodule pointers for `vision`, `controller`, and `firmware`).
+- **Verified:**
+  - Verified clean working trees (`git status --short` empty) across root and all submodules (`vision`, `controller`, `firmware`).
+- **Status:** Completed
