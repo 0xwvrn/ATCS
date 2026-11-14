@@ -387,3 +387,33 @@
 - **Verified:**
   - Verified clean working trees (`git status --short` empty) across root and all submodules (`vision`, `controller`, `firmware`).
 - **Status:** Completed
+
+### [2026-11-14] - ESP32-S3 Default Boot Config & Live Serial Mode Switching
+- **Requested:** Configure `firmware/src/main.cpp` to boot with MODERATO enabled and `PROFILE_URBAN_ARTERIAL`, and allow switching timing profiles, topologies, and MODERATO mode over USB Serial.
+- **Changed:**
+  - Updated `firmware/include/TrafficController.hpp` with `getRegimeName()` and `getProfileName()` accessors.
+  - Updated `firmware/include/TelemetryParser.hpp` to parse optional `"profile"`, `"topology"`, and `"moderato"` fields into `ParsedTelemetry`.
+  - Updated `firmware/src/main.cpp` to initialize `PROFILE_URBAN_ARTERIAL` and `setModeratoEnabled(true)` in `setup()`, apply incoming serial config commands in `loop()`, and include `"regime"` and `"profile"` in the `500 ms` JSON feedback line.
+  - Updated `firmware/test/test_traffic_controller.cpp` to verify runtime serial config parsing.
+- **Verified:**
+  - Compiled and ran `firmware/test/test_traffic_controller.cpp` (18/18 tests): ALL PASSED.
+- **Status:** Completed
+
+
+### [2026-11-15] - Closed-Loop Live Demo Engine (telemetry_replay.py)
+- **Requested:** Upgrade `controller/telemetry_replay.py` with a closed-loop live demo engine that drains queues during Green (after `3.5 s` startup lost time), accumulates upstream arrivals on Red, demonstrates early Gap-Out and MODERATO regime transitions, and optionally streams live JSON packets to the ESP32-S3 over USB Serial (`--serial-port`).
+- **Changed:**
+  - `controller/telemetry_replay.py`: Added `run_closed_loop_demo()`, `gridlock` scenario (`35.0 PCU` all-way oversaturation), `inflow` and `arrival_rate` scenario parameters, and CLI flags `--closed-loop`, `--profile`, `--topology`, `--no-moderato`, `--serial-port`, and `--sim-speed`.
+- **Verified:**
+  - Executed `python3 controller/telemetry_replay.py --closed-loop --scenario heavy_ns --duration 35 --sim-speed 0`: verified `CONGESTION_CONTROL` queue + inflow drain and early Gap-Out transition at `t=32.6s`.
+  - Executed `python3 controller/telemetry_replay.py --closed-loop --scenario gridlock --profile HEAVY_METRO --duration 60 --sim-speed 0`: verified `BALANCED_CONTROL` (`55.5s` NS green -> `75.0s` EW green) under `HEAVY_METRO`.
+- **Status:** Completed
+
+### [2026-11-15] - Commit Firmware Boot/Serial Config and Closed-Loop Replay Engine
+- **Requested:** Commit changes across `firmware`, `controller`, and the root repository.
+- **Changed:**
+  - `firmware`: Committed default `PROFILE_URBAN_ARTERIAL` + `MODERATO` boot config and live USB Serial `"profile"`/`"topology"`/`"moderato"` switching (`include/TrafficController.hpp`, `include/TelemetryParser.hpp`, `src/main.cpp`, `test/test_traffic_controller.cpp`).
+  - `controller`: Committed closed-loop queue-drain demo engine (`telemetry_replay.py`).
+  - Root repository: Updated submodule pointers (`firmware`, `controller`) and `PROJECT_LOG.md`.
+- **Verified:** Confirmed clean `git status` across `vision`, `controller`, `firmware`, and root repositories.
+- **Status:** Completed
