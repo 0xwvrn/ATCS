@@ -741,3 +741,30 @@
 - **Verified:**
   - Verified clean execution of `mutate import-md --update`, `insert-image-from-file`, `mutate batch` (`updateDocumentStyle`), `format-named-styles`, and `auto-fit-tables` on both Google Docs.
 - **Status:** Completed
+
+
+### [2026-11-17] - Stage 6A: Multiclass Dataset Engineering and Training Pipeline Preparation
+- **Requested:** Prepare the ATCS vision subsystem for multiclass vehicle detection (`car`, `bus`, `motorcycle`, `auto_rickshaw`, plus reliably supported `van`, `truck`, `bicycle`) without starting training or modifying controller/firmware.
+- **Changed:**
+  - `vision/perception/vehicle_taxonomy.py`: Established single authoritative 7-class canonical taxonomy (`CANONICAL_CLASSES`: `0: car`, `1: bus`, `2: motorcycle`, `3: auto_rickshaw`, `4: van`, `5: truck`, `6: bicycle`), DETRAC/VisDrone label mappings, and `map_source_label()` / `pcu_for_class_id()` while preserving all existing PCU weights and single-class compatibility.
+  - `vision/converters/convert_detrac.py` & `vision/converters/convert_visdrone.py`: Upgraded to canonical multiclass mapping, strict bbox/empty-label handling, JSON conversion summaries, and separate `vision/dataset_multiclass` output.
+  - `vision/training/prepare_multiclass_dataset.py` & `vision/configs/data_multiclass.yaml`: Implemented deterministic sequence-level `train`/`val`/`test` splitting (`seed=42`, `15,148 / 1,607 / 7,585` images), `blake2b` cross-split duplicate checking (`0` duplicates), integrity audit, and manifest generation (`vision/dataset_multiclass/dataset_manifest.json`).
+  - `vision/training/verify_annotations.py`, `train.py`, `val.py`: Added per-class ground-truth visualizer (`vision/runs/sanity_check_multiclass/`), `--multiclass --dry-run` config validation, per-class metrics + confusion matrix reporting, and `compute_pcu_evaluation_metrics()`.
+  - `vision/perception/pipeline.py`: Added `--model-mode {auto,single_class,multiclass}` preserving `model_p2_960_safe/weights/best.pt` compatibility.
+  - `vision/tests/test_multiclass_pipeline.py`, `docs/MULTICLASS_TRAINING_READINESS.md`, `docs/phase_concerns.md`: Added 7 synthetic unit/integration tests and complete readiness documentation.
+- **Verified:**
+  - `prepare_multiclass_dataset.py` (`24,340` images, `0` cross-split duplicates, `auto_rickshaw: 0` gap documented), `verify_annotations.py --per-class` (`4` sample images), and `train.py --multiclass --dry-run` (`yolov8n-p2.yaml`, `mps`, `imgsz=960`, `batch=8`) all passed.
+  - Full `vision/tests/` (`63/63`), `controller/tests/` (`12/12` unittest + `test_scheduler.py` + `test_adaptive_scenarios.py` + `test_moderato.py`) all passed. Training was NOT started.
+- **Status:** Completed
+
+
+### [2026-11-17] - Stage 6A Update: Include `auto_rickshaw` (VisDrone Three-Wheelers), `pedestrian`, and `people` (`nc: 9`)
+- **Requested:** Map VisDrone `tricycle` / `awning-tricycle` to `auto_rickshaw` and include `pedestrian` and `people` as detected classes.
+- **Changed:**
+  - `vision/perception/vehicle_taxonomy.py`: Expanded canonical detector classes to `nc: 9` (`0..6` vehicular PCU classes + `7: pedestrian`, `8: people` with `pcu=None` so non-vehicles are detected by YOLO without inflating vehicle queue `Q`/`PCU`); mapped VisDrone `7`/`8` → `3: auto_rickshaw` and `1`/`2` → `7: pedestrian`/`8: people`.
+  - `vision/training/verify_annotations.py` & `vision/tests/test_multiclass_pipeline.py`: Added `7`/`8` class colors and 9-class unit/integration assertions.
+  - Rebuilt `vision/dataset_multiclass/` (`529,452` total instances incl. `auto_rickshaw: 9,635`, `pedestrian: 88,181`, `people: 32,181`; `0` cross-split duplicates) and `vision/configs/data_multiclass.yaml` (`nc: 9`).
+  - Updated `docs/MULTICLASS_TRAINING_READINESS.md`.
+- **Verified:**
+  - `verify_annotations.py --per-class`, `train.py --multiclass --dry-run` (`nc: 9`), `vision/tests/` (`63/63`), and `controller/tests/` (`12/12` + `test_scheduler.py` + `test_adaptive_scenarios.py` + `test_moderato.py`) all passed. Training was NOT started.
+- **Status:** Completed
