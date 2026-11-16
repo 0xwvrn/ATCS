@@ -417,3 +417,327 @@
   - Root repository: Updated submodule pointers (`firmware`, `controller`) and `PROJECT_LOG.md`.
 - **Verified:** Confirmed clean `git status` across `vision`, `controller`, `firmware`, and root repositories.
 - **Status:** Completed
+
+### [2026-11-15] - Execute Review Bundle Packaging Script
+- **Requested:** Execute the zip packaging script in `scripts/`.
+- **Changed:** No repository files modified; generated `/Users/dhritiman/Documents/dev/ATCS-review-complete.zip` (`3.4 MB`).
+- **Verified:** Executed `scripts/package_review_bundle.sh` (exit code 0). Noted `zip warning: name not matched: model_training` (since the submodule was renamed to `vision`) and inclusion of `controller/venv/`.
+- **Status:** Completed
+
+### [2026-11-15] - Update and Re-Run Review Bundle Script
+- **Requested:** Update `scripts/package_review_bundle.sh` to package `vision` instead of `model_training` (and exclude `*/venv/*`) and rebundle.
+- **Changed:**
+  - `scripts/package_review_bundle.sh`: Replaced `model_training` with `vision`, updated exclusions (`vision/dataset/*`, `*/venv/*`, `vision/runs/*`).
+- **Verified:** Executed `scripts/package_review_bundle.sh` (0 warnings, exit code 0), generating clean `/Users/dhritiman/Documents/dev/ATCS-review-complete.zip` (`186 KB`) containing `controller/`, `firmware/`, and `vision/`.
+- **Status:** Completed
+
+### [2026-11-15] - Phase 1: Correctness and Reliability Hardening (1A–1E)
+- **Requested:** Audit and implement Phase 1A (unique vehicle arrival counting & rolling-window arrival rate separated from standing queue and upstream PCU), Phase 1B (homography calibration validation, states, quality metrics, and uncalibrated metric suppression), Phase 1C (monotonic camera stream freshness, conservative frozen-frame detection, health state machine, and bounded reconnection), Phase 1D (canonical telemetry schema v1 across Python and C++ with 511-byte payload limit and 4-approach firmware scope), and Phase 1E (end-to-end and regression verification).
+- **Changed:**
+  - `vision/perception/traffic_analysis.py`: Added `UpstreamArrivalTracker`, `CalibrationStatus`, `CalibrationQualityMetrics`, `CameraHealthState`, `CameraStreamHealthMonitor`, signed longitudinal velocity in `VehicleTrackState`, and separated `PCU_stopline`, `PCU_upstream`, `inflow_pcu`, `arrival_rate_pcu_s`, and `predicted_demand_pcu` in `LaneAwareQueueEstimator.smooth()`.
+  - `vision/perception/pipeline.py`: Integrated `UpstreamArrivalTracker` and `CameraStreamHealthMonitor` with `time.monotonic()`, bounded live-stream reconnection, tracker state reset on recovery, and restricted `--approach-leg` to firmware-supported `N, S, E, W`.
+  - `vision/perception/telemetry.py`: Added `serialize_observation_packet()` enforcing Canonical Schema v1, finite sanitization, 511-byte payload limit, and 4-approach validation.
+  - `controller/telemetry_schema.py`: Upgraded to Canonical Schema v1 (`v = 1`, `MAX_PAYLOAD_BYTES = 511`, `FIRMWARE_APPROACHES = {"N", "S", "E", "W"}`, duplicate key rejection, and `calibrated`/`fresh`/`valid` gating).
+  - `controller/tests/test_moderato_prototype.py`: Passed `allow_extended_approaches=True` in `test_6` (6-way simulation test).
+  - `firmware/include/TelemetryParser.hpp`: Aligned `kMaxTelemetryLength = 511` (`SERIAL_BUF_SIZE - 1`), added `v`, `pcu_upstream`, `arrival_rate_pcu_s`, `calibrated`, `fresh`, `seq` parsing, and enforced `valid && fresh` and `calibrated` metric gating.
+  - `firmware/test/test_firmware_integration.cpp`: Fixed `onTelemetryPacket` to pass `pkt.inflow_pcu` to `controller.updateApproach()`.
+  - Added tests & fixtures: `vision/tests/test_phase1a_inflow.py`, `vision/tests/test_phase1b_calibration.py`, `vision/tests/test_phase1c_camera_health.py`, `vision/tests/test_phase1e_end_to_end.py`, `controller/tests/telemetry_conformance_fixtures.json`, `controller/tests/test_phase1d_conformance.py`, and `firmware/test/test_telemetry_conformance.cpp`.
+- **Verified:**
+  - Python perception & end-to-end tests: 22/22 passed (`test_phase1a_inflow.py`, `test_phase1b_calibration.py`, `test_phase1c_camera_health.py`, `test_phase1e_end_to_end.py`).
+  - Python schema conformance & controller regression suites: 4/4 in `test_phase1d_conformance.py`, 7/7 in `test_scheduler.py`, 6/6 in `test_adaptive_scenarios.py`, 8/8 in `test_moderato_prototype.py`, and 65,500 ticks (0 violations) in `stress_test.py`.
+  - C++ native tests: 14/14 in `test_telemetry_conformance.cpp`, 18/18 in `test_traffic_controller.cpp`, 8/8 in `test_telemetry_receiver.cpp`, 5/5 in `test_firmware_integration.cpp`, 5/5 in `test_signal_outputs.cpp`, 5/5 in `test_runtime_profiler.cpp`, and 121,740 ticks (0 violations) in `stress_test_native.cpp`.
+  - PlatformIO ESP32-S3 build (`pio run`): Succeeded (`RAM: 6.1% / 20,044 B`, `Flash: 4.7% / 295,749 B`).
+- **Status:** Completed
+
+### [2026-11-16] - Phase 1F: Independent Verification and Corrective Hardening
+- **Requested:** Independently audit and verify Phase 1A–1E across calibration/validity propagation (all 8 flag combinations), arrival tracking edge cases, camera recovery on recorded stream, telemetry framing/overflow/duplicate-key edge cases, and pre- vs post-Phase-1 scheduling equivalence.
+- **Changed:**
+  - `vision/perception/traffic_analysis.py`: Fixed `UpstreamArrivalTracker._try_reacquire()` to prevent ID-reused tracks from stealing lost tracks, prevent upstream-following vehicles (`dist_m > rec.last_dist_m + 0.5`) or class-mismatched vehicles from merging into lost tracks, and enforce half-open rolling window $(t - W, t]$ (`<= cutoff`). Fixed `CameraStreamHealthMonitor` cold startup (`_has_ever_failed_or_staled`) so Frame 1 on a healthy camera starts `HEALTHY` (`fresh=True`) while recovery after an actual failure requires `recovery_frames_required` distinct frames.
+  - `vision/perception/visualization.py` & `vision/perception/pipeline.py`: Replaced `"m"` unit suffix with `"(uncal)"` / `"N/A (uncal)"` on HUD when `is_calibrated == False`.
+  - `controller/adaptive_controller.py`: Enforced negative-value rejection (`< 0`) and prevented `is_valid=False` updates from overwriting valid demand or `last_seen_s`, matching C++ `TrafficController::updateApproach()`.
+  - `firmware/include/TelemetryParser.hpp`: Added `validateJsonObjectAndUniqueKeys()` to reject duplicate keys across all JSON keys, trailing commas, unquoted tokens, leading `+`, and hexadecimal floats (`0x`).
+  - `vision/tests/test_phase1f_independent_verification.py` & `firmware/test/test_telemetry_conformance.cpp`: Added Phase 1F verification tests covering all 8 `(valid, calibrated, fresh)` combinations, simultaneous multi-vehicle arrival, real UA-DETRAC stream recovery, fragmented 511-byte packets, and 3,000-tick scheduling equivalence.
+- **Verified:**
+  - Python perception & verification tests (with real OpenCV `5.0.0` and UA-DETRAC `MVI_20011` frames): 26/26 passed (`test_phase1a_inflow.py`, `test_phase1b_calibration.py`, `test_phase1c_camera_health.py`, `test_phase1e_end_to_end.py`, `test_phase1f_independent_verification.py`).
+  - Python controller & conformance suites: `test_phase1d_conformance.py` (4/4), `test_scheduler.py` (7/7), `test_adaptive_scenarios.py` (6/6), `test_moderato_prototype.py` (8/8), `stress_test.py` (65,500 ticks, 0 violations).
+  - C++ native suites: `test_telemetry_conformance.cpp`, `test_traffic_controller.cpp` (18/18), `test_telemetry_receiver.cpp` (8/8), `test_firmware_integration.cpp` (5/5), `test_signal_outputs.cpp` (5/5), `test_runtime_profiler.cpp` (5/5), `stress_test_native.cpp` (121,740 ticks, 0 violations).
+  - PlatformIO ESP32-S3 build (`pio run`): Succeeded (`RAM: 6.1% / 20,044 B`, `Flash: 4.7% / 296,449 B`).
+- **Status:** Completed
+
+### [2026-11-16] - Rebuild ATCS Review Bundle Zip
+- **Requested:** Run the packaging script in `scripts/` to build the updated project bundle.
+- **Changed:** No source files modified; generated `/Users/dhritiman/Documents/dev/ATCS-review-complete.zip` (`217 KB`).
+- **Verified:** Executed `scripts/package_review_bundle.sh` (exit code 0, 0 warnings), packaging all Phase 1A–1F changes and test suites across `controller/`, `firmware/`, and `vision/`.
+- **Status:** Completed
+
+### [2026-11-16] - Refactoring Stage 0: Repository Architecture Audit
+- **Requested:** Perform a complete read-only architectural audit of the ATCS repository (`vision/`, `controller/`, `firmware/`, `scripts/`, `docs/`), execute the test and build baseline, and write `docs/refactoring_audit.md` without modifying any source files.
+- **Changed:**
+  - `docs/refactoring_audit.md`: Created comprehensive 12-section architectural audit (inventory, git safety snapshot, execution flows, duplicate implementation analysis, feature classification, `P0`–`P3` findings, test/build baseline, target structure, roadmap, and risks).
+  - No source or test files were modified.
+- **Verified:**
+  - Executed all Python suites (`26/26` in `vision/tests/`, `4/4` in `test_phase1d_conformance.py`, `7/7` in `test_scheduler.py`, `6/6` in `test_adaptive_scenarios.py`, `8/8` in `test_moderato_prototype.py`, `65,500` ticks in `stress_test.py`).
+  - Executed all C++ native suites (`test_telemetry_conformance.cpp`, `18/18` in `test_traffic_controller.cpp`, `8/8` in `test_telemetry_receiver.cpp`, `5/5` in `test_firmware_integration.cpp`, `5/5` in `test_signal_outputs.cpp`, `5/5` in `test_runtime_profiler.cpp`, `121,740` ticks in `stress_test_native.cpp`, and `benchmark_runtime_profile.cpp` at `5.339 us` active cycle / `0.027%` CPU budget).
+  - Executed PlatformIO ESP32-S3 build (`pio run`): Succeeded (`RAM: 6.1% / 20,044 B`, `Flash: 4.7% / 296,449 B`).
+- **Status:** Completed
+
+### [2026-11-16] - Refactoring Stage 1: Environment and Telemetry Hygiene
+- **Requested:** Add `pyserial>=3.5` and optional `scipy` note to `vision/requirements.txt`, harden serial-port dependency handling in `vision/perception/pipeline.py` and `telemetry.py`, and replace manual observation dict construction in `controller/telemetry_replay.py` with `build_telemetry_packet()`.
+- **Changed:**
+  - `vision/requirements.txt`: Added `pyserial>=3.5` and documented `scipy>=1.10.0` as optional for offline MOT benchmarking (`inference/benchmark_counting.py`).
+  - `vision/perception/pipeline.py` & `vision/perception/telemetry.py`: Added `--standalone` flag and `resolve_serial_mode()` so explicit `--serial-port` fails clearly if `pyserial` is missing, intentional standalone mode is preserved without pretending serial TX is active (`[STANDALONE TELEMETRY ...]`).
+  - `controller/telemetry_replay.py`: Added `build_closed_loop_tx_packet()` delegating ordinary observations to `telemetry_schema.build_telemetry_packet()` and enforcing the 511-byte payload limit on the initial HIL config handshake.
+  - `controller/tests/test_phase1d_conformance.py` & `vision/tests/test_phase1f_independent_verification.py`: Added targeted Stage 1 unit tests (`test_5_closed_loop_replay_packet_builder_and_config_handshake` and `test_5_serial_dependency_handling_explicit_vs_standalone`).
+- **Verified:**
+  - Executed `controller/telemetry_schema.py`, `test_phase1d_conformance.py` (`5/5`), `test_scheduler.py` (`7/7`), `test_adaptive_scenarios.py` (`6/6`), `test_moderato_prototype.py` (`8/8`), `stress_test.py` (`65,500` ticks, `0` violations), `telemetry_replay.py --closed-loop --scenario heavy_ns`, and `vision/tests` (`27/27`).
+- **Status:** Completed
+
+### [2026-11-16] - Refactoring Stage 2A: Extract PCU Taxonomy
+- **Requested:** Extract `VEHICLE_TAXONOMY`, `CATEGORY_LENGTH_M`, `CATEGORY_PCU`, and `resolve_pcu()` from `vision/perception/traffic_analysis.py` into `vision/perception/vehicle_taxonomy.py` while preserving backward-compatible imports.
+- **Changed:**
+  - `vision/perception/vehicle_taxonomy.py`: Created dedicated module containing `VEHICLE_TAXONOMY`, `CATEGORY_LENGTH_M`, `CATEGORY_PCU`, and `resolve_pcu()`.
+  - `vision/perception/traffic_analysis.py`: Removed inline taxonomy definitions and re-exported them from `vehicle_taxonomy.py`.
+  - `vision/tests/test_vehicle_taxonomy.py`: Added focused tests verifying identity re-exports and unchanged classification/PCU outputs.
+- **Verified:**
+  - Executed `python3 -m unittest discover -s vision/tests -p "test_*.py" -v`: `30/30` tests passed (`0.132 s`), and verified `traffic_analysis.resolve_pcu is vehicle_taxonomy.resolve_pcu`.
+- **Status:** Completed
+
+### [2026-11-16] - Create Phase Concerns Tracking Document
+- **Requested:** Record concerns from each phase in a dedicated document.
+- **Changed:** Created `docs/phase_concerns.md` capturing open concerns and preserved quirks from Phase 1/1F, Stage 1, and Stage 2A.
+- **Verified:** Verified `docs/phase_concerns.md` is written and properly tracked under gitignored `docs/`.
+- **Status:** Completed
+
+### [2026-11-16] - Refactoring Stage 2B: Extract Homography Calibration
+- **Requested:** Extract homography calibration responsibilities from `vision/perception/traffic_analysis.py` into `vision/perception/calibration.py` while preserving all existing behavior and backward-compatible imports.
+- **Changed:**
+  - `vision/perception/calibration.py`: Created dedicated module containing `CalibrationStatus`, `CalibrationQualityMetrics`, `RoadHomographyCalibrator`, `_compute_homography_4pt`, `_project_points_homogeneous`, `_quad_cross_products`, and `_min_triplet_triangle_area`.
+  - `vision/perception/traffic_analysis.py`: Removed inline calibration implementation and imported/re-exported all calibration symbols from `calibration.py`.
+  - `docs/phase_concerns.md`: Recorded Stage 2B status.
+- **Verified:**
+  - Executed `python3 -m unittest discover -s vision/tests -p "test_*.py" -v`: `30/30` tests passed (`0.113 s`).
+  - Verified identity re-exports via both package (`perception.calibration` / `perception.traffic_analysis`) and direct script imports.
+- **Status:** Completed
+
+### [2026-11-16] - Refactoring Stage 2C: Extract Vehicle Tracking
+- **Requested:** Extract `VehicleTrackState` from `vision/perception/traffic_analysis.py` into `vision/perception/tracking.py` while preserving all behavior, backward-compatible imports, and updating `docs/phase_concerns.md`.
+- **Changed:**
+  - `vision/perception/tracking.py`: Created dedicated module containing `VehicleTrackState`.
+  - `vision/perception/traffic_analysis.py`: Removed inline `VehicleTrackState` and re-exported it from `tracking.py`.
+  - `vision/tests/test_vehicle_tracking.py`: Added focused tests for re-export identity, majority class voting, speed EMA, `1.5 s` gap guard, and stationary hysteresis.
+  - `docs/phase_concerns.md`: Documented pre-existing `VehicleTrackState.update_position()` non-monotonic timestamp behavior.
+- **Verified:**
+  - Executed `python3 -m unittest discover -s vision/tests -p "test_*.py" -v`: `33/33` tests passed (`0.103 s`).
+  - Verified identity re-export via both package (`perception.tracking` / `perception.traffic_analysis`) and direct script imports.
+- **Status:** Completed
+
+### [2026-11-16] - Refactoring Stage 2D: Extract Upstream Arrival Tracking
+- **Requested:** Extract `_TrackArrivalRecord` and `UpstreamArrivalTracker` from `vision/perception/traffic_analysis.py` into `vision/perception/arrival_tracking.py` while preserving all existing behavior, backward-compatible imports, and updating `docs/phase_concerns.md`.
+- **Changed:**
+  - `vision/perception/arrival_tracking.py`: Created dedicated module containing `_TrackArrivalRecord` and `UpstreamArrivalTracker`.
+  - `vision/perception/traffic_analysis.py`: Removed inline arrival tracking definitions and re-exported them from `arrival_tracking.py`.
+  - `docs/phase_concerns.md`: Documented pre-existing unused `self.lost_tracks` pool observation.
+- **Verified:**
+  - Executed `python3 -m unittest discover -s vision/tests -p "test_*.py" -v`: `33/33` tests passed (`0.101 s`).
+  - Verified identity re-exports via both package (`perception.arrival_tracking` / `perception.traffic_analysis`) and direct script imports.
+- **Status:** Completed
+
+### [2026-11-16] - Refactoring Stage 2E: Extract Queue Estimation
+- **Requested:** Extract `LaneQueue` and `LaneAwareQueueEstimator` from `vision/perception/traffic_analysis.py` into `vision/perception/queue_estimation.py` while preserving all existing behavior and backward-compatible imports.
+- **Changed:**
+  - `vision/perception/queue_estimation.py`: Created dedicated module containing `LaneQueue` and `LaneAwareQueueEstimator`.
+  - `vision/perception/traffic_analysis.py`: Removed inline queue estimation definitions and re-exported them from `queue_estimation.py`.
+  - `vision/tests/test_queue_estimation.py`: Added focused tests for re-export identity, bumper clearance clustering, upstream partitioning, median smoothing, and uncalibrated fallback.
+  - `docs/phase_concerns.md`: Recorded Stage 2E status (no new concerns found).
+- **Verified:**
+  - Executed `python3 -m unittest discover -s vision/tests -p "test_*.py" -v`: `36/36` tests passed (`0.108 s`).
+  - Verified identity re-exports via both package (`perception.queue_estimation` / `perception.traffic_analysis`) and direct script imports.
+- **Status:** Completed
+
+
+### [2026-11-16] - Refactoring Stage 2F: Extract Camera Stream Health
+- **Requested:** Extract `CameraHealthState` and `CameraStreamHealthMonitor` from `vision/perception/traffic_analysis.py` into `vision/perception/camera_health.py` while preserving all existing behavior and backward-compatible imports.
+- **Changed:**
+  - `vision/perception/camera_health.py`: Created dedicated module containing `CameraHealthState` and `CameraStreamHealthMonitor`.
+  - `vision/perception/traffic_analysis.py`: Removed inline camera health definitions and unused imports; updated to re-export `CameraHealthState` and `CameraStreamHealthMonitor` from `camera_health.py` as a pure backward-compatibility facade.
+  - `docs/phase_concerns.md`: Recorded Stage 2F status (no new concerns found).
+- **Verified:**
+  - Executed `python3 -m unittest discover -s /Users/dhritiman/Documents/dev/atcs/vision/tests -p "test_*.py" -v`: `36/36` tests passed (`0.109 s`).
+  - Verified identity re-exports via both package (`perception.camera_health` / `perception.traffic_analysis`) and direct script imports (`camera_health` / `traffic_analysis`).
+- **Status:** Completed
+
+
+### [2026-11-16] - Stage 4A: Python/C++ Controller Fallback Parity
+- **Requested:** Align complete sensor-blackout fallback timing between `controller/adaptive_controller.py` (`AdaptiveTrafficController`) and `firmware/include/TrafficController.hpp` (`TrafficController`), document firmware-supported vs simulation-only topologies, and add regression tests.
+- **Changed:**
+  - `controller/adaptive_controller.py`: Documented firmware-supported vs simulation-only topologies on `IntersectionTopology`; added `is_complete_sensor_blackout()` and updated `_allocate_phase_green()` to allocate `self.fixed_fallback_green_s` when all configured approach legs are unobserved.
+  - `controller/tests/test_fallback_parity.py`: Added 5 regression tests covering complete blackout (`59.0s` cycle), `BASELINE_45S`/`URBAN_ARTERIAL`/`HEAVY_METRO` fallback durations, `MODE_DEGRADED_PARTIAL` distinction, blackout recovery, and normal adaptive preservation.
+  - `docs/phase_concerns.md`: Recorded Stage 4A resolution of blackout fallback divergence while retaining the simulation-only topology note.
+- **Verified:**
+  - `python3 -m unittest discover -s controller/tests -p "test_*.py" -v`: `10/10` passed (`test_fallback_parity.py` + `test_phase1d_conformance.py`).
+  - `test_scheduler.py` (`7/7`), `test_adaptive_scenarios.py` (`6/6`), `test_moderato_prototype.py` (`8/8`), `stress_test.py` (`65,500` ticks, `0` violations), and `vision/tests/test_phase1f_independent_verification.py` (`5/5`) all passed.
+  - Native C++ `test_traffic_controller.cpp` (`18/18`) and `test_telemetry_conformance.cpp` passed.
+- **Status:** Completed
+
+
+### [2026-11-16] - Stage 4B: Perception Correctness Fixes
+- **Requested:** Fix `"bicycle"` PCU classification in `vision/perception/vehicle_taxonomy.py` and add a non-monotonic timestamp guard in `vision/perception/tracking.py` (`VehicleTrackState.update_position()`), with focused regression tests and updated `docs/phase_concerns.md`.
+- **Changed:**
+  - `vision/perception/vehicle_taxonomy.py`: Added `"bicycle" in name` to the `TWO_WHEELER` (`0.5` PCU) branch in `resolve_pcu()`.
+  - `vision/perception/tracking.py`: Added finite-input check and early return in `VehicleTrackState.update_position()` when `self.prev_obs is not None and t_src <= self.prev_obs[0]`, preventing duplicate/backwards timestamps from overwriting `last_seen_time`, `prev_obs`, or speed/dwell state.
+  - `vision/tests/test_vehicle_taxonomy.py`: Updated `"bicycle"` expectation to `(0.5, "TWO_WHEELER")` and added whitespace/case normalization coverage.
+  - `vision/tests/test_vehicle_tracking.py`: Added regression tests for duplicate/backwards timestamps, recovery on next valid timestamp, and exact EMA speed calculation.
+  - `docs/phase_concerns.md`: Marked both Stage 4B items resolved while preserving unrelated concerns.
+- **Verified:**
+  - `test_vehicle_taxonomy.py` (`3/3`), `test_vehicle_tracking.py` (`5/5`), full `vision/tests` suite (`38/38` in `0.108 s`), and package/direct import identity checks all passed.
+- **Status:** Completed
+
+
+### [2026-11-16] - Stage 4C.2: Remove Redundant `lost_tracks` State
+- **Requested:** Remove unused `self.lost_tracks` from `UpstreamArrivalTracker` (`vision/perception/arrival_tracking.py`) and add 6 boundary/competition reacquisition regression tests in `vision/tests/test_phase1a_inflow.py`.
+- **Changed:**
+  - `vision/perception/arrival_tracking.py`: Removed `self.lost_tracks` initialization, `reset()` clear, `_try_reacquire()` pool tuple iteration, and `update()` pruning loop; preserved `active_tracks`, `5.0 s` TTL, `2.0 s` reacquisition window, and all matching rules.
+  - `vision/tests/test_phase1a_inflow.py`: Added tests 11–16 covering competing candidates, `2.0 s` time boundary, `2.5 m` lateral boundary, class/PCU mismatch rejection, `reset()`, and `5.0 s` TTL expiry with same-ID reuse.
+  - `docs/phase_concerns.md`: Marked `lost_tracks` concern resolved while preserving the `> 2.0 s` occlusion limitation.
+- **Verified:**
+  - `test_phase1a_inflow.py` (`16/16`), `test_phase1f_independent_verification.py` (`5/5`), full `vision/tests` suite (`44/44` in `0.108 s`), and package/direct import checks all passed.
+- **Status:** Completed
+
+
+### [2026-11-16] - Stage 4C.4: Remove Unused Telemetry `stream_state`
+- **Requested:** Remove unused `stream_state` parameter from `NonBlockingTelemetryBridge.send_telemetry()` and its two call sites in `vision/perception/pipeline.py`, and add focused `NonBlockingTelemetryBridge` regression tests.
+- **Changed:**
+  - `vision/perception/telemetry.py`: Removed `stream_state: str = "HEALTHY"` from `NonBlockingTelemetryBridge.send_telemetry()`.
+  - `vision/perception/pipeline.py`: Removed `stream_state=health_monitor.state.value` from both `bridge.send_telemetry()` calls.
+  - `vision/tests/test_telemetry_bridge.py`: Added 4 tests verifying Canonical Schema v1 serialization, stale/disconnected zeroing, monotonic `seq`, `stream_state` rejection, and non-blocking mock serial write.
+  - `docs/phase_concerns.md`: Marked unused `stream_state` parameter resolved while preserving Canonical Schema v1 health-field design and unrelated concerns.
+- **Verified:**
+  - `test_telemetry_bridge.py` (`4/4`), `test_phase1c_camera_health.py` (`5/5`), `test_phase1e_end_to_end.py` (`1/1`), `controller/tests/test_phase1d_conformance.py` (`5/5`), full `vision/tests` suite (`48/48` in `0.210 s`), and package/direct import checks all passed.
+- **Status:** Completed
+
+
+### [2026-11-16] - Stage 4C.5: Document Deferred Multi-Camera Integration
+- **Requested:** Document the decision to defer four-camera orchestration and Lenovo ThinkPad L490 hardware benchmarking/optimization until final integration.
+- **Changed:**
+  - `docs/phase_concerns.md`: Added clearly identified deferred milestone covering 4-camera ingestion, independent per-approach state, shared YOLO inference/scheduling, centralized telemetry aggregation over a single-owner UART connection, and ThinkPad L490 benchmarking/optimization, distinguishing deferred work from bugs and current blockers.
+- **Verified:** Documentation-only update; zero source, test, or architecture files modified.
+- **Status:** Completed
+
+
+### [2026-11-16] - Stage 4D.2: Document Canonical Schema v1 Field Semantics
+- **Requested:** Document the distinction between active firmware-scheduling telemetry fields and diagnostic, parser-gate, or reserved Canonical Schema v1 fields, along with sequence-ordering limitations and reconsideration criteria.
+- **Changed:**
+  - `docs/phase_concerns.md`: Added the Stage 4D.2 Canonical Schema v1 Field Semantics matrix (`approach`, `Q`, `PCU`, `D_tail_m`, `pcu_upstream`, `inflow_pcu`, `arrival_rate_pcu_s`, `calibrated`, `fresh`, `valid`, `seq`) and documented field-consumption boundaries and sequence-ordering rationale.
+- **Verified:** Documentation-only update; zero source, test, schema, or firmware files modified.
+- **Status:** Completed
+
+
+### [2026-11-16] - Stage 5C: Perception Functional Completion
+- **Requested:** Verify active YOLO model/dataset class capabilities, trace detection-to-telemetry data path and measurement consistency, and add a recorded-video end-to-end `pipeline.py` software test.
+- **Changed:**
+  - `vision/tests/test_recorded_pipeline_e2e.py`: Added 4 deterministic end-to-end tests running `pipeline.run_perception()` with real `cv2.VideoCapture` on recorded `UA-DETRAC` (`MVI_20011`) frames, mocked `YOLO` detections, and mocked serial output (covering calibrated single-class telemetry, uncalibrated metric suppression, frozen-frame `STALE` gating, and multi-class PCU propagation).
+  - `docs/phase_concerns.md`: Documented verified single-class `0: vehicle` model/dataset limitation, measurement consistency verification, and Stage 5C end-to-end test coverage.
+- **Verified:**
+  - Inspected `model_p2_960_safe/weights/best.pt` (`{0: 'vehicle'}`), `data*.yaml`, `convert_detrac.py`, and `convert_visdrone.py`.
+  - `test_recorded_pipeline_e2e.py` (`4/4`), full `vision/tests` suite (`52/52` in `6.471 s`, `0` skipped), and package/direct import checks all passed.
+- **Status:** Completed
+
+
+### [2026-11-16] - Stage 5D: Firmware Functional Completion and Controller Consistency
+- **Requested:** Audit firmware telemetry semantics (`calibrated=false`, `fresh`, `valid`, `seq`), verify 4-way Python/C++ controller consistency, add missing firmware integration and cross-language lockstep tests, and verify the `esp32s3_n16r8` PlatformIO build.
+- **Changed:**
+  - `firmware/test/test_firmware_integration.cpp`: Added Scenarios F (valid-but-uncalibrated telemetry) and G (partial failure, blackout fallback, and safe recovery).
+  - `controller/tests/test_python_cpp_consistency.py`: Added cross-language lockstep tests comparing `AdaptiveTrafficController` and `TrafficController` over 1,200-tick MODERATO/gap-out and 1,400-tick failure/blackout/recovery traces.
+  - `docs/phase_concerns.md`: Recorded Stage 5D telemetry semantics, lockstep parity, and `esp32s3_n16r8` build result.
+- **Verified:**
+  - Native C++ suites: `test_firmware_integration.cpp` (`7/7`), `test_traffic_controller.cpp` (`18/18`), `test_telemetry_conformance.cpp`, `test_telemetry_receiver.cpp` (`8/8`), `test_runtime_profiler.cpp` (`5/5`), `test_signal_outputs.cpp` (`5/5`) all passed.
+  - Python controller suites: `unittest discover` (`12/12` incl. `test_python_cpp_consistency.py`), `test_scheduler.py` (`7/7`), `test_adaptive_scenarios.py` (`6/6`), `test_moderato_prototype.py` (`8/8`) all passed.
+  - PlatformIO build (`pio run -e esp32s3_n16r8`): `[SUCCESS]` in `0.71 s` (`RAM: 6.1%`, `Flash: 4.7%`).
+- **Status:** Completed
+
+
+### [2026-11-16] - Stage 5G: Perception Demand Semantics and Controller Input Validation
+- **Requested:** Reproduce and explain the Stage 5F zero-demand observation, verify calibrated vs uncalibrated and moving/stationary/incoming demand semantics, verify controller demand interpretation, and document the UART RX pacing constraint.
+- **Changed:**
+  - `vision/tests/test_demand_semantics.py`: Added 4 deterministic synthetic tests covering Cases A–E (moving traffic, stationary stopline + upstream clusters, uncalibrated approx `Q`/`PCU` preservation, and invalid/stale non-zero-masquerading).
+  - `docs/phase_concerns.md`: Documented Stage 5F zero-demand root cause (`MVI_20011` free-flow `13–20 m/s` + `--allow-approx-calib`), Cases A–E verification, and the `>= 20–50 ms` multi-approach UART pacing constraint.
+- **Verified:**
+  - Traced real `MVI_20011` + `best.pt` frames (`det=6–10`, `tid=2`/`4` moving `13–20 m/s`).
+  - `test_demand_semantics.py` (`4/4`), full `vision/tests` (`56/56` in `6.481 s`), and `controller/tests` (`12/12` in `1.033 s`) all passed.
+- **Status:** Completed
+
+
+### [2026-11-16] - Stage 5H: Signal Output Logic Audit
+- **Requested:** Software-only audit of ESP32-S3 GPIO signal-output mapping, state-to-GPIO truth table, startup/transition/failsafe safety, and hardware preparation requirements.
+- **Changed:**
+  - `docs/phase_concerns.md`: Documented verified GPIO 4–9 mapping/truth table, `setupPins()` `delay(1500)` ordering observation in `main.cpp`, and remaining physical LED wiring/electrical validation gaps.
+- **Verified:**
+  - Inspected `BoardConfig.hpp`, `SignalOutputs.hpp`, `SignalOutputs.cpp`, `TrafficController.hpp`, `main.cpp`, and `test_signal_outputs.cpp` (zero firmware source changes).
+  - Native `test_signal_outputs.cpp` (`5/5`), `test_firmware_integration.cpp` (`7/7`), and PlatformIO `pio run -e esp32s3_n16r8` (`[SUCCESS]` in `0.86 s`, `RAM 6.1%`, `Flash 4.7%`) all passed.
+- **Status:** Completed
+
+
+### [2026-11-16] - Repository Naming and Cleanup Audit
+- **Requested:** Read-only repository-wide naming, deletion, and consistency audit across `vision/`, `controller/`, `firmware/`, `scripts/`, and `docs/`.
+- **Changed:**
+  - `docs/phase_concerns.md`: Recorded grouped cleanup audit findings (`.DS_Store`/`.txt` duplicate candidates, items needing investigation, and files/facades to preserve unchanged).
+- **Verified:** Read-only audit; zero source, test, build, or other documentation files renamed, moved, or deleted.
+- **Status:** Completed
+
+
+### [2026-11-16] - Stage 5I: Repository Cleanup and Naming Standardization
+- **Requested:** Remove tracked `.DS_Store` / exact-duplicate `.txt` reports if verified, and standardize historical `phase1*` / `prototype` test filenames to functional names.
+- **Changed:**
+  - Renamed 5 untracked vision tests (`test_phase1a_inflow.py` → `test_inflow_tracking.py`, `test_phase1b_calibration.py` → `test_calibration.py`, `test_phase1c_camera_health.py` → `test_camera_health.py`, `test_phase1e_end_to_end.py` → `test_perception_integration.py`, `test_phase1f_independent_verification.py` → `test_perception_verification.py`).
+  - Renamed 2 controller tests (`test_phase1d_conformance.py` → `test_telemetry_conformance.py`, and `git mv tests/test_moderato_prototype.py tests/test_moderato.py`).
+  - Preserved all `.DS_Store` (none tracked) and `.txt` reports (`2026-09-26.txt`, `atcs_weekly_progress_report_october.txt` are not exact duplicates of `.md`).
+  - `docs/phase_concerns.md`: Recorded Stage 5I renames, preserved items, and validation results.
+- **Verified:**
+  - Zero stale references in `vision/`, `controller/`, `firmware/`, or `scripts/`.
+  - Complete `vision/tests` (`56/56`), `controller/tests` (`12/12` unittest + `7/7` + `6/6` + `8/8`), all 6 native C++ firmware suites, and PlatformIO `esp32s3_n16r8` build (`0.95 s`) passed.
+- **Status:** Completed
+
+
+
+### [2026-11-16] - Complete System Capabilities and Feature Inventory (`docs/SYSTEM_CAPABILITIES.md`)
+- **Requested:** Investigate the entire ATCS repository (`vision/`, `controller/`, `firmware/`, `scripts/`, `docs/`, configs, tests) and create `docs/SYSTEM_CAPABILITIES.md` explaining all implemented, experimental, simulation-only, hardware, training, and utility capabilities in plain, accurate language.
+- **Changed:**
+  - `docs/SYSTEM_CAPABILITIES.md`: Created comprehensive capabilities inventory covering Categories A–I, Executive Summary, Feature Summary Matrix, Mermaid System Architecture Diagram, Current Limitations Summary, Verification Status Matrix, and Plain-Language Glossary.
+  - Zero source code, test, model, or hardware configuration files were modified.
+- **Verified:**
+  - Verified all documented symbols, metrics, test counts, firmware timings/memory usage, and limitations against inspected repository files and observed Stage 5E–5I outputs.
+- **Status:** Completed
+
+
+
+### [2026-11-17] - Formal ISO A4 Google Doc Conversion (`SYSTEM_CAPABILITIES.md`)
+- **Requested:** Convert `docs/SYSTEM_CAPABILITIES.md` into a formal ISO A4-sized Google Doc.
+- **Changed:**
+  - Created Google Doc `1seGk-p2J8covGqejhlO1X3M_ltYpzznUMkWpoRiEvXY` (`ATCS — Complete System Capabilities and Feature Inventory`) from `docs/SYSTEM_CAPABILITIES.md`.
+  - Applied ISO A4 page dimensions (`595.28 x 841.89 PT`, `72 PT` margins), formal `Roboto` named styles (`NORMAL_TEXT` `10.5 pt`, `HEADING_1`–`HEADING_4` navy/slate hierarchy), auto-fitted both tables to `451 PT` content width, embedded `atcs_system_architecture.png` (`kix.uv151ktme1nc`), and removed the fallback placeholder line.
+  - Zero repository source, test, or `docs/SYSTEM_CAPABILITIES.md` files were modified.
+- **Verified:**
+  - Verified `documentStyle` (`595.28 x 841.89 PT`, `PAGES` mode), `list-images` (`kix.uv151ktme1nc`), table auto-fit (`[80, 90, 92, 76, 113]` and `[102, 156, 193]`), and exported A4 PDF (`682.5 KB`).
+- **Status:** Completed
+
+
+### [2026-11-17] - Simple-English Google Doc (`Smart Traffic Lights (ATCS) — Simple Guide for Everyone`)
+- **Requested:** Create a non-technical, plain-English Google Doc version of the ATCS capabilities document understandable by any reader (including a 5-year-old).
+- **Changed:**
+  - Created Google Doc `13UgZ-FYgryJ3UC1wMUmWVRMJ15FIJRO8k2WNUNjGyYc` (`Smart Traffic Lights (ATCS) — Simple Guide for Everyone`) using everyday analogies ("Eyes" and "Brain") without technical jargon while keeping capability/limitation status accurate.
+  - Applied ISO A4 page setup (`595.28 × 841.89 PT`, `72 PT` margins), `Roboto` named styles, and auto-fitted the summary table to `451 PT` (`[103, 210, 138]`).
+  - Zero repository source, test, or `docs/SYSTEM_CAPABILITIES.md` files were modified.
+- **Verified:**
+  - Verified `mutate batch` (`updateDocumentStyle`), `format-named-styles`, `auto-fit-tables`, and `readonly get-url`.
+- **Status:** Completed
+
+
+### [2026-11-17] - Document Dynamic Road & Topology Adaptability (`SYSTEM_CAPABILITIES.md` & Google Docs)
+- **Requested:** Leave controller/firmware code unchanged (`TOPOLOGY_STANDARD_4WAY` `NS → EW → NS → EW` is already the default) and document dynamic road adaptability modes (`STANDARD_4WAY` default, `T_JUNCTION_3WAY_NS_E`, `T_JUNCTION_3WAY_EW_N`, optional `DOUBLE_CYCLE_NS_E_NS_W`, and live `"topology"`/`"profile"`/`"moderato"` serial switching) in `docs/SYSTEM_CAPABILITIES.md` and both Google Docs.
+- **Changed:**
+  - `docs/SYSTEM_CAPABILITIES.md`: Added `C4. Dynamic Road & Intersection Adaptability` and its Feature Summary Matrix row.
+  - Updated formal ISO A4 Google Doc (`1seGk-p2J8covGqejhlO1X3M_ltYpzznUMkWpoRiEvXY`) and simple-English ISO A4 Google Doc (`13UgZ-FYgryJ3UC1wMUmWVRMJ15FIJRO8k2WNUNjGyYc`), re-applying A4 `pageSize`, `Roboto` named styles, `451 PT` table auto-fit, and architecture diagram embedding.
+  - Zero source code, test, or firmware files were modified.
+- **Verified:**
+  - Verified clean execution of `mutate import-md --update`, `insert-image-from-file`, `mutate batch` (`updateDocumentStyle`), `format-named-styles`, and `auto-fit-tables` on both Google Docs.
+- **Status:** Completed
