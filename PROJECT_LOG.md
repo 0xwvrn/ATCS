@@ -768,3 +768,107 @@
 - **Verified:**
   - `verify_annotations.py --per-class`, `train.py --multiclass --dry-run` (`nc: 9`), `vision/tests/` (`63/63`), and `controller/tests/` (`12/12` + `test_scheduler.py` + `test_adaptive_scenarios.py` + `test_moderato.py`) all passed. Training was NOT started.
 - **Status:** Completed
+
+### [2026-11-29] - Comprehensive YOLOv8n-p2 Multiclass Model Validation
+- **Requested:** Evaluation-only baseline validation of `vision/runs/detect/atcs_multiclass_p2_960/weights/best.pt` on `vision/configs/data_multiclass.yaml` (`val` split), including confidence sweep, object-size analysis, Apple M2 MPS vs CPU benchmark, visual evaluation, failure analysis, and ATCS suitability report.
+- **Changed:** Created isolated `validation_tools/` (`inspect_project.py`, `run_baseline_and_sweep.py`, `benchmark_m2.py`, `generate_visuals_and_failures.py`), `validation_results/` (CSVs, JSONs, plots, confusion matrices, visual samples, failure gallery, M2 benchmark), and `model_validation_report.md`. All existing source code, configs, checkpoints, and dataset files remained untouched.
+- **Verified:** Official `model.val()` (`mAP@50=0.2435`, `mAP@50-95=0.1500`), 11-point confidence sweep (best micro-F1 `0.5194` at `conf=0.10`), M2 benchmark (`50.0 FPS` MPS vs `11.88 FPS` CPU), and `git status` confirming zero modifications to existing repository files.
+- **Status:** Completed.
+
+### [2026-11-29] - Integrate IISc UVH-26 YOLOv11-S Model & PCU Mapping
+- **Requested:** Use the downloaded IISc UVH-26 Indian traffic model (`UVH-26-MV-YOLOv11-S.pt`) in ATCS, map its classes to the canonical ATCS PCU taxonomy, and place the weights inside `vision/`.
+- **Changed:** Copied `UVH-26-MV-YOLOv11-S.pt` and `uvh_classes.txt` to `vision/weights/uvh26/`; added `UVH26_SOURCE_MAP` and `resolve_pcu`/`map_source_label` support in `vision/perception/vehicle_taxonomy.py`; set `UVH-26-MV-YOLOv11-S.pt` as the primary default checkpoint in `vision/perception/pipeline.py`.
+- **Verified:** `vision/tests/` (`63/63` passed via `unittest`), verified all 14 UVH-26 classes map to canonical ATCS PCU weights (`43.0` total PCU on `~/Downloads/test.jpg` at `conf=0.25`).
+- **Status:** Completed.
+
+### [2026-11-29] - Remove Homography from Perception Pipeline & Set UVH-26 Default Weights Project-Wide
+- **Requested:** Remove the homography transformation from the perception pipeline and use `UVH-26-MV-YOLOv11-S.pt` as the default model across all inference and perception scripts.
+- **Changed:** Replaced `RoadHomographyCalibrator` in `vision/perception/pipeline.py` with `PixelCorridorMapper` (direct linear pixel-space lane and stopline-distance mapping); updated default weights to `vision/weights/uvh26/UVH-26-MV-YOLOv11-S.pt` in `vision/inference/infer.py`, `vision/inference/track_and_count.py`, and `vision/inference/benchmark_counting.py`; updated `test_2` in `vision/tests/test_recorded_pipeline_e2e.py` for homography-free operation.
+- **Verified:** `vision/tests/` (`63/63` passed via `unittest`).
+- **Status:** Completed.
+
+### [2026-12-14] - Deslop Cleanup on Perception & Validation Scripts
+- **Requested:** Run `/deslop` to remove redundant or inconsistent patterns introduced in uncommitted changes.
+- **Changed:** Extracted `_set_dimensions()` and preserved `lane_width_m` in `PixelCorridorMapper` (`vision/perception/pipeline.py`); consolidated duplicated string-map lookup for `detrac`/`uvh26` in `map_source_label()` (`vision/perception/vehicle_taxonomy.py`); removed unused imports, a redundant catch-and-rethrow block, and a dead assignment in `validation_tools/benchmark_m2.py` and `validation_tools/run_baseline_and_sweep.py`.
+- **Verified:** `vision/tests/` (`63/63` passed via `unittest`) and `py_compile` on both edited `validation_tools/` scripts.
+- **Status:** Completed.
+
+### [2026-12-14] - Project-Wide Deslop Cleanup
+- **Requested:** Run `/deslop` across all project source folders (`controller/`, `vision/`, `firmware/`, `scripts/`, `validation_tools/`).
+- **Changed:** Removed unused imports/locals and decorative ASCII banner prints across `controller/tests/` (`stress_test.py`, `test_adaptive_scenarios.py`, `test_scheduler.py`, `test_telemetry_conformance.py`), `vision/inference/` (`infer.py`, `track_and_count.py`, `benchmark_counting.py`), `vision/training/` (`train.py`, `export_tflite.py`), `vision/tests/` (`test_inflow_tracking.py`, `test_multiclass_pipeline.py`, `test_perception_integration.py`, `test_perception_verification.py`), `firmware/test/` (`test_runtime_profiler.cpp`, `test_telemetry_receiver.cpp`, `test_firmware_integration.cpp`, `test_signal_outputs.cpp`), `scripts/` (`populate_gslides.py`, `run_profiling_test.py`), and `validation_tools/run_baseline_and_sweep.py`; flattened nested loops via helper extraction in `vision/perception/telemetry.py`, `vision/inference/track_and_count.py`, and `scripts/run_profiling_test.py`.
+- **Verified:** `vision/tests/` (`63/63`), `controller/tests/` (`12/12` unittest + `test_scheduler.py` + `test_adaptive_scenarios.py` + `test_moderato.py` + `stress_test.py`), `py_compile` across all modified non-test Python files, and all 4 modified native C++ firmware suites (`test_runtime_profiler.cpp`, `test_telemetry_receiver.cpp`, `test_firmware_integration.cpp`, `test_signal_outputs.cpp`).
+- **Status:** Completed.
+
+### [2026-12-14] - Create Project-Local Verification Skills (`verify-vision` & `verify-firmware`)
+- **Requested:** Create verification skills for ATCS Vision and Firmware using `/create-verification-skill`.
+- **Changed:** Created `.agents/skills/verify-vision/` (`SKILL.md`, `scripts/verify_vision.sh`, `features/README.md` + 4 feature specs) and `.agents/skills/verify-firmware/` (`SKILL.md`, `scripts/verify_firmware.sh`, `features/README.md` + 4 feature specs).
+- **Verified:** End-to-end proof runs for both skills:
+  - `verify-vision` (`proof-20261214-132949`): `doctor` OK, `seed-clip` 42 DETRAC frames, `run-pipeline` exit `0` with `7` schema-valid telemetry packets (`invalid_count=0`), `cleanup` removed scratch while retaining `validation_results/verify_vision/proof-20261214-132949/`.
+  - `verify-firmware` (`proof-20261214-133006`): `doctor` OK, `build-native` built 8 C++17 harnesses, `drive integration` exit `0`, `build-esp32` (`pio run -e esp32s3_n16r8`) `[SUCCESS]` (`RAM 6.1%`, `Flash 4.7%`), `cleanup` removed scratch while retaining `validation_results/verify_firmware/proof-20261214-133006/`. Live USB-UART `hil-listen` remains unverified (`NOT_CONNECTED` on `/dev/cu.usbmodem5B900309611`).
+- **Status:** Completed.
+
+### [2026-12-14] - Verification Skill Maintenance Audit & Fixes (`verify-vision` & `verify-firmware`)
+- **Requested:** Run `/maintain-verification-skill` to audit and sync the newly created verification skills. (`/maintain-verification-skill` is not installed in `~/.gemini/config/skills/`, so a manual maintenance audit was executed.)
+- **Changed:** Fixed 8 broken `./features/...` relative links in `.agents/skills/verify-vision/features/README.md` and `.agents/skills/verify-firmware/features/README.md`; added `abs_if_exists` and `abs_dir` path resolution in `.agents/skills/verify-vision/scripts/verify_vision.sh` and `.agents/skills/verify-firmware/scripts/verify_firmware.sh` so repo-root relative `<source>` and `<evidence_dir>` arguments work after subshell `cd`.
+- **Verified:** Link audit (`broken=0`), `verify_vision.sh run-infer vision/dataset_multiclass/images/val/detrac_MVI_20064_img00001.jpg .../maint-proof --conf 0.25` (exit `0`, annotated image saved), and `verify_firmware.sh doctor` (`OK`).
+- **Status:** Completed.
+
+### [2026-12-14] - Final Code Pass & Two-Stage Live HIL Demonstration Setup
+- **Requested:** Execute the approved final code pass and prepare a two-stage live ESP32-S3 hardware-in-the-loop demonstration (real multiclass Indian vision + interactive closed-loop HIL web dashboard, auto congestion with manual regime override, full-corridor queue/inflow tracking, and multi-approach demo feeds).
+- **Changed:**
+  - Firmware & Controller: Added `regime_override` (`AUTO`, `DELAY_MINIMUM`, `CONGESTION_CONTROL`, `BALANCED_CONTROL`) across `firmware/include/TrafficController.hpp`, `firmware/include/TelemetryParser.hpp`, `firmware/src/main.cpp`, `firmware/test/test_telemetry_conformance.cpp`, `controller/adaptive_controller.py`, `controller/telemetry_replay.py`, and `controller/tests/test_moderato.py`.
+  - Vision (`vision/perception/`): Updated `arrival_tracking.py` (`get_inflow_summary()`), `queue_estimation.py` (optional moving-inflow fields in `smooth()`), `telemetry.py` (`tx_queue` `maxsize=16`, `approach_leg` parameter in `send_telemetry()`), `visualization.py` (moving vehicle box + inflow HUD metrics), `pipeline.py` (full-corridor defaults `--max-vehicle-gap-m 45.0`, `--stopline-threshold-m 45.0`, `--smooth-window 7`, full-corridor `UpstreamArrivalTracker(2.0, 45.0, 2.0)`, `--sources`, `--loop`, `--companion-approaches`, `--companion-pcu`, `_tile_quad_grid()`), and `vision/tests/test_multiclass_pipeline.py` (`test_5`).
+  - Demo Tooling & Stage B Dashboard: Created `scripts/prepare_demo_videos.py` (populating gitignored `demo_videos/{north,south,east,west}.mp4`), updated `.gitignore`, and created `controller/hil_dashboard.py` (zero-dependency HTTP + HTML5 Canvas HIL dashboard at `http://127.0.0.1:8765`).
+  - Documentation & Verification Skills: Created `docs/DEMO_RUNBOOK.md`; updated `docs/SYSTEM_CAPABILITIES.md`, `docs/NEXT_STEPS_AND_DEMO_PLAN.md`, `.agents/skills/verify-firmware/features/signal-outputs-interlock.md`, `.agents/skills/verify-firmware/features/adaptive-signal-scheduling.md`, and `.agents/skills/verify-vision/features/live-perception-pipeline.md`.
+- **Verified:**
+  - Firmware: `verify_firmware.sh drive all` (all 8 C++17 native harnesses passed, `rc=0`) and `pio run -e esp32s3_n16r8` (`[SUCCESS] Took 2.57 seconds`, RAM `6.1% / 20044 B`, Flash `4.7% / 296629 B`; evidence in `validation_results/verify_firmware/final-pass-20261214-151124/`). Physical USB-UART flashing & live HIL remain unverified (`NOT_CONNECTED` on `/dev/cu.usbmodem5B900309611`).
+  - Controller: `unittest discover -s tests` (`12/12` in `0.658s`), `test_scheduler.py` (`7/7`), `test_adaptive_scenarios.py` (`6/6`), `test_moderato.py` (`9/9`), `stress_test.py` (`65500` ticks, `0` invariant violations), and `hil_dashboard.py` HTTP GET/POST smoke test (LED mirror, `regime_override`, `topology`, `profile`).
+  - Vision & Skills: `unittest discover -s tests` (`64/64` in `6.582s`), Stage A 100-frame `north.mp4` + `--companion-approaches` (`68` valid schema-v1 packets, `N` stationary queue `21.8–34.7 PCU` across `D_tail_m=41.6–42.0 m` and `inflow_pcu` up to `14.2`), Stage A 65-frame 4-approach `--sources` (`44` valid packets per leg across `N/S/E/W`), `py_compile`, and `.agents/skills/` link audit (`0` broken links).
+- **Status:** Partially Completed (all software components and tests verified; physical ESP32-S3 flashing and live USB-UART HIL verification await hardware connection).
+
+### [2026-12-14] - Deslop Final Pass Additions
+- **Requested:** Run `/deslop` to clean up unused code, duplication, and nesting introduced in the final pass additions.
+- **Changed:**
+  - `vision/perception/pipeline.py`: Removed unused `List, Optional` imports, extracted `_build_corridor_analyzers()`, simplified `_resolve_is_multiclass()`, and avoided loading an unused `YOLO` model in `--sources` mode.
+  - `vision/tests/test_multiclass_pipeline.py`: Removed duplicate inner `UpstreamArrivalTracker` import in `test_5`.
+  - `controller/hil_dashboard.py`: Removed unused imports (`Path`, `Optional`, `ModeratoRegime`, `SignalState`), dead `latestState` variable, and stale JS comments; collapsed duplicated `congestion_mode` logic in `handle_control()`; flattened `_manage_serial()` and extracted `_transmit_serial_batch()`.
+  - `scripts/prepare_demo_videos.py`: Guarded unreadable first frame in `write_sequence_mp4()` and simplified `available_seqs` assembly.
+- **Verified:** `python3 -m py_compile` on all 4 edited files (`rc=0`), `vision` `unittest discover -s tests` (`64/64` in `6.619s`), `controller` `unittest discover -s tests` (`12/12` in `1.169s`), `tests/test_moderato.py` (`9/9`), and in-process `hil_dashboard.py` HTTP GET/POST smoke check (`[PASS]`).
+- **Status:** Completed.
+
+### [2026-12-14] - Architecture: Deepen Approach Stream Module
+- **Requested:** Candidate 1 from `/improve-codebase-architecture`: collapse the duplicated single-source and quad-source loops in `pipeline.py` into one Approach stream module.
+- **Changed:**
+  - `vision/perception/approach_stream.py` [NEW]: `ApproachStream` (capture, live reconnect, file loop restart, timestamping, tracking, queue/inflow estimation, HUD) with `next_observation()`, `mark_published()`, `close()`; `Observation`; moved `PixelCorridorMapper`, `create_video_capture`, `get_model_class_name` here.
+  - `vision/perception/pipeline.py`: `run_perception` is now one loop over streams (single source = one stream); re-exports the moved names. CLI flags and `run_perception(args)` unchanged.
+  - `vision/tests/test_approach_stream.py` [NEW]: 6 tests (file end, loop restart, live read failure, multiclass PCU propagation, close, unopenable source).
+  - `GLOSSARY.md` [NEW]: Approach, Approach stream, Observation, Queue, Inflow, PCU, Regime.
+- **Behavior changes (agreed):** quad mode now uses the single-source timestamp rule and live legs get reconnect handling; the stream no longer takes the telemetry bridge (a `link_status` callable feeds the HUD).
+- **Verified:** `vision` `unittest discover -s tests` (`70/70`, includes the 6 new tests and `test_recorded_pipeline_e2e.py`); headless runs on 65-frame demo clips: single source + companions (legs E/N/S/W, `maxQ=31`, `inflow_pcu` up to `13.2`), quad `--sources` (`33` valid packets per leg), missing source (`rc=1`, `[ERROR] Could not open video source`). Live-camera reconnect covered only by the unit test with fakes, not a real camera.
+- **Status:** Completed.
+
+### [2026-12-19] - Flash ESP32-S3 Firmware & Live Stage B HIL Check
+- **Requested:** Upload the updated ATCS firmware to the connected ESP32-S3 and test live HIL once the GPIO 4–6 LEDs were working.
+- **Changed:** No source files modified (log-only update). Stopped running `hil_dashboard.py` daemon, flashed `firmware/` (`esp32s3_n16r8`), and restarted `hil_dashboard.py` on `/dev/cu.usbmodem5B900309611` (`http://127.0.0.1:8765/`).
+- **Verified:**
+  - `pio run -e esp32s3_n16r8 -t upload`: `[SUCCESS] Took 7.25 seconds` (RAM `6.1% / 20044 B`, Flash `4.7% / 296629 B`, hash verified, hard reset via RTS).
+  - Live `hil_dashboard.py` feedback: `hw_connected: True`, observed phase transition `ALL_RED_TO_EW` (`rem_s: 1.0`, `DELAY_MINIMUM`) -> `EW_GREEN` (`rem_s: 18.4`, `alloc_s: 19.4`, `CONGESTION_CONTROL`). Note: `regime_override` is applied by firmware inside `allocatePhaseGreen()` on the next phase transition, so mid-phase polling still reports the active phase's regime until transition.
+- **Status:** Completed (Stage A live video against physical board and physical LED visual confirmation remain user-observed).
+
+### [2026-12-19] - Plain-Language Congestion State Labels in HIL Dashboard
+- **Requested:** Rename congestion mode states in the HIL dashboard to understandable labels (e.g. Light Traffic, Moderate Traffic, Highly Congested).
+- **Changed:** `controller/hil_dashboard.py` — updated button labels/subtitles (`Auto (Detect Traffic)`, `Light Traffic`, `Moderate Traffic`, `Highly Congested`, `Basic Fixed-Ratio`), metric heading (`Traffic State`, `Traffic Load (L)`), and added `REGIME_LABELS` mapping in `updateUI()` while keeping internal protocol tokens (`DELAY_MINIMUM`, `CONGESTION_CONTROL`, `BALANCED_CONTROL`, `STANDARD_ATCS`, `AUTO`) unchanged.
+- **Verified:** `python3 -m py_compile controller/hil_dashboard.py` (`rc=0`), restarted dashboard on `/dev/cu.usbmodem5B900309611` (`http://127.0.0.1:8765/`), and verified `GET /` includes all updated labels and `GET /api/state` returns valid JSON.
+- **Status:** Completed.
+
+### [2026-12-19] - Remove Topology Controls from HIL Dashboard UI
+- **Requested:** Remove experimental road topology controls from the HIL dashboard.
+- **Changed:** `controller/hil_dashboard.py` — removed `#topoBtns` buttons and JS handlers, renamed `Profile / Topology` metric to `IRC:93 Profile` (displaying `st.profile` only), and renamed card heading to `IRC:93 Timing Profile`. Left backend controller, telemetry, and firmware topology support untouched (`STANDARD_4WAY` remains default).
+- **Verified:** `python3 -m py_compile controller/hil_dashboard.py` and in-process `GET /` HTML check (no `topoBtns` / `data-topo`).
+- **Status:** Completed.
+
+### [2026-12-19] - Commit Submodules and Root Repository
+- **Requested:** Commit all changes across `firmware/`, `controller/`, `vision/`, and the root repository using approved commit messages, excluding `validation_results/` and `vision/weights/`.
+- **Changed:** Committed `firmware/` (`ec256a8`), `controller/` (`28638ec`), and `vision/` (`bf2e88c`); staged updated submodule pointers, `.gitignore`, `PROJECT_LOG.md`, `GLOSSARY.md`, `.agents/`, `validation_tools/`, and `model_validation_report.md` in the root repository (left `validation_results/` and `vision/weights/` untracked).
+- **Verified:** `git status --short` across root and all 3 submodules confirms only the intentionally excluded `validation_results/` and `vision/weights/` remain untracked. Not pushed.
+- **Status:** Completed.

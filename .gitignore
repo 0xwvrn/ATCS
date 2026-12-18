@@ -12,3 +12,4 @@ __pycache__/
 scripts/
 venv/
 .venv/
+demo_videos/
