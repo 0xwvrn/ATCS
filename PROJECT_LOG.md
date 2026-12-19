@@ -872,3 +872,71 @@
 - **Changed:** Committed `firmware/` (`ec256a8`), `controller/` (`28638ec`), and `vision/` (`bf2e88c`); staged updated submodule pointers, `.gitignore`, `PROJECT_LOG.md`, `GLOSSARY.md`, `.agents/`, `validation_tools/`, and `model_validation_report.md` in the root repository (left `validation_results/` and `vision/weights/` untracked).
 - **Verified:** `git status --short` across root and all 3 submodules confirms only the intentionally excluded `validation_results/` and `vision/weights/` remain untracked. Not pushed.
 - **Status:** Completed.
+
+### [2026-12-19] - Update verify-vision Skill Docs for ApproachStream / PixelCorridorMapper
+- **Requested:** Update `.agents/skills/verify-vision/` docs where `PixelCorridorMapper` was still listed under `pipeline.py` instead of `approach_stream.py`.
+- **Changed:** `.agents/skills/verify-vision/features/live-perception-pipeline.md` — clarified that `PixelCorridorMapper` (and `ApproachStream`) lives in `vision/perception/approach_stream.py` and is re-exported by `pipeline.py`. Checked `SKILL.md` and `features/README.md` (neither claimed `PixelCorridorMapper` lived in `pipeline.py`, so left untouched).
+- **Verified:** `grep -rn "PixelCorridorMapper" .agents` and markdown link check on `.agents/skills/verify-vision/` (`0` broken links).
+- **Status:** Completed.
+
+### [2026-12-19] - Median Filter Directly on PCU_stopline
+- **Requested:** Switch `LaneAwareQueueEstimator.smooth()` to select rows using the median of `PCU_stopline` instead of `Q_stopline` so single-frame class flips on tied counts are filtered out, keeping default `--smooth-window 7`.
+- **Changed:** `vision/perception/queue_estimation.py` — computed `median_pcu = float(np.median([r[1] for r in rows]))` and matched closest row (latest on tie); updated docstring. `vision/tests/test_queue_estimation.py` — added `test_median_pcu_ignores_class_flip_when_count_tied`.
+- **Verified:** `python3 -m py_compile` on both files (`rc=0`) and `vision` `unittest discover -s tests` (`71/71` in `6.665s`).
+- **Status:** Completed.
+
+### [2026-12-19] - Deslop Firmware Sources and Headers
+- **Requested:** Run `/deslop` on firmware code.
+- **Changed:**
+  - `firmware/include/TelemetryParser.hpp`: Removed 13 redundant post-validation duplicate-key `findNextKey()` checks (already enforced universally by `validateJsonObjectAndUniqueKeys()`), folded `findKey()`/`findNextKey()`, and extracted `seekValue()` shared across the 5 primitive parsers.
+  - `firmware/src/RuntimeProfiler.cpp`: Unified duplicated `#ifdef ARDUINO` / native `printReport()` blocks via `PROF_PRINTF` + `safeMin()` / `printStat()` helpers and removed unused `#include <iostream>`.
+  - `firmware/src/main.cpp`: Removed unread global `last_queue_rx_ms`.
+  - `firmware/include/TelemetryReceiver.hpp` & `firmware/include/TrafficController.hpp`: Flattened nested `if`/`else` blocks with early returns (`process()`, `switchState()`, `classifyMode()`, `updateCorridorWaitTime()`, `verifyInternalSafety()`).
+- **Verified:** All 8 native C++17 harnesses via `verify_firmware.sh drive all` (`rc=0`), `pio run -e esp32s3_n16r8` (`[BUILD-ESP32] rc=0`), and `controller/tests/test_python_cpp_consistency.py` (`2/2` in `1.319s`). Evidence in `validation_results/verify_firmware/deslop-20261219/`.
+- **Status:** Completed.
+
+### [2026-12-19] - Firmware Optimizations & Deslop
+- **Requested:** Implement the 4 firmware optimizations (single-pass JSON parser, dirty-checked GPIO writes, compile-time profiler gate, single-lookup approach freshness) and keep the code deslopped.
+- **Changed:**
+  - `firmware/include/TelemetryParser.hpp`: Replaced multi-scan `findKey()`/`seekValue()` with a single-pass `O(N)` key-value scanner and value parsers (`scanJsonValue()`, `parse*Val()`).
+  - `firmware/include/SignalOutputs.hpp` & `firmware/src/SignalOutputs.cpp`: Added `SignalPinState::operator!=` and dirty-checked `applyState()` so `writeHardwarePins()` only runs when pin outputs change (interlock trip still writes unconditionally).
+  - `firmware/src/main.cpp`: Gated `RuntimeProfiler` and `esp_timer_get_time()` instrumentation behind `#ifdef ATCS_ENABLE_PROFILER`.
+  - `firmware/include/TrafficController.hpp`: Added `isApproachFresh(const ApproachState*, unsigned long)` to remove duplicate `getApproachPtrConst()` lookups in `getApproachInflow()` and `getPhaseDemand()`.
+- **Verified:** All 8 native C++17 suites via `verify_firmware.sh drive all` (`rc=0`), native benchmark (`TelemetryParser::parse()` valid `0.506 us`, rejected `0.107 us`, `TrafficController::tick()` `0.021 us`, combined 4 parses + tick `~2.062 us`), `pio run -e esp32s3_n16r8` both default and `-DATCS_ENABLE_PROFILER` (`rc=0`), and `controller/tests/test_python_cpp_consistency.py` (`2/2` in `1.239s`). Evidence in `validation_results/verify_firmware/opt-20261219/`.
+- **Status:** Completed.
+
+### [2026-12-19] - Harden TelemetryParser Integer Overflow, Whitespace, and Control Characters
+- **Requested:** Apply the recommended `TelemetryParser.hpp` review fixes (#1 seq overflow, #2 RFC 8259 whitespace, #5 raw control chars, #8 consistent `int32_t seq`, #4/#6 restricted subset documentation) while keeping #3, #7, #9 unchanged.
+- **Changed:**
+  - `firmware/include/TelemetryParser.hpp`: Replaced `strtol()` in `parseIntVal()` with portable digit-by-digit overflow-checked parsing; changed `ParsedTelemetry::seq` from `long` to `int32_t`; replaced `isspace()` with `isJsonSpace()` (`' '`, `'\t'`, `'\n'`, `'\r'`); rejected raw control bytes `< 0x20` in keys and string values; documented the intentional flat, unescaped, non-negative JSON subset and forward-compatible unknown-key policy.
+  - `firmware/test/test_telemetry_conformance.cpp`: Added assertions for `seq` overflow (`2147483648`, `99999999999`), max valid `seq` (`2147483647`), raw control character in string (`\x07`), and non-JSON whitespace (`\v`).
+- **Verified:** All 8 native C++17 suites via `verify_firmware.sh drive all` (`rc=0`), `pio run -e esp32s3_n16r8` (`[BUILD-ESP32] rc=0`), and `controller/tests/test_python_cpp_consistency.py` (`2/2` in `0.816s`). Evidence in `validation_results/verify_firmware/parser-hardening-20261219/`.
+- **Status:** Completed.
+
+### [2026-12-19] - Upload Hardened Firmware, Push, Update DEMO_RUNBOOK, and Launch Stage B
+- **Requested:** Upload the latest firmware to ESP32-S3, commit and push `firmware/` (and root pointer), update `docs/DEMO_RUNBOOK.md` to match the plain-language Stage B UI, and launch Stage B live against the board.
+- **Changed:**
+  - `docs/DEMO_RUNBOOK.md`: Updated Section 4 walkthrough to plain-language traffic states (`Auto (Detect Traffic)`, `Light Traffic`, `Moderate Traffic`, `Highly Congested`, `Basic Fixed-Ratio`) and removed 3-way T-junction topology references.
+  - Committed and pushed `firmware/` (`ec256a8..504686e`) and root `firmware` submodule pointer (`dc28e62..ee0422d`).
+- **Verified:**
+  - `pio run -e esp32s3_n16r8 -t upload`: `[SUCCESS] Took 7.19 seconds` (RAM `6.0% / 19804 B`, Flash `4.7% / 293237 B`, hash verified, hard reset).
+  - Live Stage B (`hil_dashboard.py` at `http://127.0.0.1:8765/` on `/dev/cu.usbmodem5B900309611`): `hw_connected: True`, observed `EW_GREEN` countdown `3.8s -> 1.8s / 11.2s` (`DELAY_MINIMUM`, `BASELINE_45S`, `ns_r: True`, `ew_g: True`).
+- **Status:** Completed.
+
+### [2026-12-19] - Remap EW Signal Pins to GPIO 16, 17, 18
+- **Requested:** Remap East-West signal outputs to consecutive ESP32-S3 pins `GPIO 16, 17, 18` after physical breadboard relocation.
+- **Changed:** `firmware/include/BoardConfig.hpp` (`PIN_EW_RED = 16`, `PIN_EW_YELLOW = 17`, `PIN_EW_GREEN = 18`), `firmware/test/test_signal_outputs.cpp` (pin assertions), `controller/hil_dashboard.py` (heading `GPIO 4–6 / 16–18 Mirror`), and `docs/DEMO_RUNBOOK.md` (wiring table).
+- **Verified:** Native `test_signal_outputs` (`ALL SIGNALOUTPUTS VERIFICATION TESTS PASSED (0 ERRORS)`), `pio run -e esp32s3_n16r8 -t upload` (`[SUCCESS] Took 8.47 seconds`), and restarted Stage B dashboard connected on `/dev/cu.usbmodem5B900309611`.
+- **Status:** Completed.
+
+### [2026-12-19] - Remap EW Red Pin from GPIO 16 to GPIO 8
+- **Requested:** Move `PIN_EW_RED` from `GPIO 16` to `GPIO 8` (leaving EW Yellow on `17` and EW Green on `18`).
+- **Changed:** `firmware/include/BoardConfig.hpp` (`PIN_EW_RED = 8`), `firmware/test/test_signal_outputs.cpp`, `controller/hil_dashboard.py`, and `docs/DEMO_RUNBOOK.md`.
+- **Verified:** Native `test_signal_outputs` (`ALL SIGNALOUTPUTS VERIFICATION TESTS PASSED (0 ERRORS)`), `pio run -e esp32s3_n16r8 -t upload` (`[SUCCESS] Took 8.29 seconds`), and restarted Stage B connected on `/dev/cu.usbmodem5B900309611`.
+- **Status:** Completed.
+
+### [2026-12-19] - Commit Remaining Pin Remap, Skill Docs, and Activity Log
+- **Requested:** Commit all remaining changes across `firmware/`, `controller/`, and the root repository.
+- **Changed:** Committed `firmware/` (`a80fa48`) and `controller/` (`0a710d0`) for the `GPIO 8, 17, 18` EW pin remap; committed updated submodule pointers, `.agents/skills/verify-vision/features/live-perception-pipeline.md`, and `PROJECT_LOG.md` in root (leaving `validation_results/` and `vision/weights/` untracked).
+- **Verified:** `git status --short` across root and all 3 submodules confirms zero modified tracked files remain. Not pushed.
+- **Status:** Completed.

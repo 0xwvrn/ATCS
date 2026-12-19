@@ -1,6 +1,6 @@
 # Live Perception Pipeline
 
-Runs `vision/perception/pipeline.py` on a traffic video to produce multi-object tracks, linear pixel-corridor lane queues (`PixelCorridorMapper`), arrival rates, and Canonical Schema v1 JSON telemetry packets.
+Runs `vision/perception/pipeline.py` (backed by `ApproachStream` / `PixelCorridorMapper` in `vision/perception/approach_stream.py`) on a traffic video to produce multi-object tracks, linear pixel-corridor lane queues, arrival rates, and Canonical Schema v1 JSON telemetry packets.
 
 ## Sub-features
 
@@ -27,6 +27,6 @@ Preconditions:
 
 ## Gotchas
 
-- `PixelCorridorMapper` sets `calibrated=true` without requiring `--calib-file` (homography was removed from `pipeline.py`); `D_tail_m` is approximate linear vertical scaling (`0.90H` to `0.05H` mapped to `0..45m`), not true ground-plane meters.
+- `PixelCorridorMapper` (defined in `vision/perception/approach_stream.py`, re-exported by `pipeline.py`) sets `calibrated=true` without requiring `--calib-file` (homography was removed from the live pipeline); `D_tail_m` is approximate linear vertical scaling (`0.90H` to `0.05H` mapped to `0..45m`), not true ground-plane meters.
 - If a clip is shorter than `1.0s` or vehicles move fast continuously, stationary `Q` stays `0` while `arrival_rate_pcu_s` and `inflow_pcu` may still be non-zero; `seed-clip` repeats the final frame for `1.2s` specifically to exercise stationary dwell hysteresis.
 - Do not pass `--no-show` if you are manually inspecting bounding boxes on screen; for automated agent verification, always pass `--no-show` via `verify_vision.sh`.
