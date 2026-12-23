@@ -13,3 +13,5 @@ scripts/
 venv/
 .venv/
 demo_videos/
+validation_tools/
+validation_results/

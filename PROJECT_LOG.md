@@ -1254,3 +1254,9 @@
 - **Changed:** Created executable launcher script `atcs` in the repository root (`/Users/dhritiman/Documents/dev/atcs/atcs`) supporting video shorthand (`./atcs <video> --hud-open`), explicit `vision` (single or multi-approach `N=...,S=...`), `dashboard`, `test [all|vision|controller|firmware]`, and `flash`, with automatic venv Python, UVH-26 weights, Apple Silicon MPS, and ESP32-S3 serial port auto-detection (falling back to `--standalone` if unplugged).
 - **Verified:** Ran `chmod +x atcs`, `./atcs --help`, and `./atcs test controller` (`12/12` tests passed, exit code `0`).
 - **Status:** Completed.
+
+### [2026-12-24] - Gitignore validation_tools and validation_results
+- **Requested:** Add `validation_tools/` (and `validation_results/`) to `.gitignore` and push.
+- **Changed:** Added `validation_tools/` and `validation_results/` to `.gitignore`, untracked `validation_tools/` from git (`git rm -r --cached`, preserving local files), and committed/pushed to `origin/master`.
+- **Verified:** Verified `git status` is clean and `git push origin master` exited with status `0`.
+- **Status:** Completed.
