@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""
+ATCS unified CLI launcher.
+
+Examples:
+  ./atcs path/to/video.mp4 --hud-open
+  ./atcs vision path/to/video.mp4 --hud-open --loop --standalone
+  ./atcs vision N=n.mp4,S=s.mp4,E=e.mp4,W=w.mp4 --hud-open --loop
+  ./atcs dashboard
+  ./atcs dashboard --standalone --http-port 8765
+  ./atcs test [all|vision|controller|firmware]
+  ./atcs flash
+"""
+from __future__ import annotations
+
+import glob
+import os
+import platform
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+VISION_DIR = ROOT / "vision"
+CONTROLLER_DIR = ROOT / "controller"
+FIRMWARE_DIR = ROOT / "firmware"
+DEFAULT_WEIGHTS = VISION_DIR / "weights" / "uvh26" / "UVH-26-MV-YOLOv11-S.pt"
+
+
+def find_python() -> str:
+    candidates = [
+        VISION_DIR / "venv" / "bin" / "python",
+        VISION_DIR / "venv" / "Scripts" / "python.exe",
+        ROOT / "venv" / "bin" / "python",
+        ROOT / ".venv" / "bin" / "python",
+    ]
+    for path in candidates:
+        if path.exists():
+            return str(path)
+    return sys.executable
+
+
+def detect_serial_port() -> str | None:
+    patterns = ["/dev/cu.usbmodem*", "/dev/ttyACM*", "/dev/ttyUSB*"]
+    for pat in patterns:
+        matches = sorted(glob.glob(pat))
+        if matches:
+            return matches[0]
+    return None
+
+
+def print_help() -> None:
+    print(
+        """ATCS — Adaptive Traffic Control System CLI
+
+Usage:
+  ./atcs <video_path> [vision options]          Shorthand to run vision on a video
+  ./atcs vision <source> [vision options]       Run live/recorded vision pipeline
+  ./atcs dashboard [dashboard options]          Run Closed-Loop HIL Web Dashboard
+  ./atcs test [all|vision|controller|firmware]  Run automated test suites
+  ./atcs flash                                  Build and flash ESP32-S3 firmware
+  ./atcs --help                                 Show this help message
+
+Vision options:
+  --hud-open              Show live OpenCV HUD window (default)
+  --no-hud                Run headless without OpenCV window (--no-show)
+  --loop                  Loop video continuously
+  --companion             Enable companion approaches (--companion-approaches)
+  --port <SERIAL_PORT>    ESP32-S3 serial port (auto-detected if omitted)
+  --standalone            Run without ESP32-S3 hardware
+  --device <DEV>          Inference device: mps, cuda:0, cpu (auto if omitted)
+  --weights <PATH>        YOLO weights path (defaults to UVH-26-MV-YOLOv11-S.pt)
+  (any additional pipeline.py flags are passed through directly)
+
+Dashboard options:
+  --port <SERIAL_PORT>    ESP32-S3 serial port (auto-detected if omitted)
+  --http-port <PORT>      HTTP port (default: 8765)
+  --standalone            Run without ESP32-S3 hardware
+  --no-browser            Do not auto-open browser
+
+Examples:
+  ./atcs ~/Downloads/test_traffic.mp4 --hud-open --loop
+  ./atcs vision ~/Downloads/test_traffic.mp4 --no-hud --standalone
+  ./atcs dashboard --standalone
+  ./atcs test controller"""
+    )
+
+
+def run_vision(source: str, extra: list[str]) -> int:
+    py = find_python()
+    cmd = [py, str(VISION_DIR / "perception" / "pipeline.py")]
+
+    # Support multi-approach map (N=...,S=...) or single source
+    if "=" in source and any(source.startswith(f"{leg}=") for leg in ("N", "S", "E", "W")):
+        cmd += ["--sources", source]
+    else:
+        cmd += ["--source", str(Path(source).expanduser())]
+
+    has_weights = False
+    has_port = False
+    standalone = False
+    has_device = False
+    passthrough: list[str] = []
+
+    i = 0
+    while i < len(extra):
+        arg = extra[i]
+        if arg == "--hud-open":
+            pass  # HUD is enabled by default in pipeline.py
+        elif arg == "--no-hud":
+            passthrough.append("--no-show")
+        elif arg == "--companion":
+            passthrough.append("--companion-approaches")
+        elif arg == "--port" and i + 1 < len(extra):
+            passthrough += ["--serial-port", extra[i + 1]]
+            has_port = True
+            i += 1
+        elif arg == "--serial-port" and i + 1 < len(extra):
+            passthrough += [arg, extra[i + 1]]
+            has_port = True
+            i += 1
+        elif arg == "--standalone":
+            standalone = True
+            passthrough.append(arg)
+        elif arg == "--weights" and i + 1 < len(extra):
+            has_weights = True
+            passthrough += [arg, extra[i + 1]]
+            i += 1
+        elif arg == "--device" and i + 1 < len(extra):
+            has_device = True
+            passthrough += [arg, extra[i + 1]]
+            i += 1
+        else:
+            passthrough.append(arg)
+        i += 1
+
+    if not has_weights and DEFAULT_WEIGHTS.exists():
+        cmd += ["--weights", str(DEFAULT_WEIGHTS)]
+
+    if not has_device and platform.system() == "Darwin" and platform.machine() == "arm64":
+        cmd += ["--device", "mps"]
+
+    if not standalone and not has_port:
+        detected = detect_serial_port()
+        if detected:
+            print(f"[atcs] Auto-detected ESP32-S3 on {detected}")
+            cmd += ["--serial-port", detected]
+        else:
+            print("[atcs] No ESP32-S3 serial port detected; running in --standalone mode")
+            cmd.append("--standalone")
+
+    cmd += passthrough
+    print("[atcs] Running:", " ".join(cmd))
+    return subprocess.call(cmd, cwd=str(VISION_DIR))
+
+
+def run_dashboard(extra: list[str]) -> int:
+    py = find_python()
+    cmd = [py, str(CONTROLLER_DIR / "hil_dashboard.py")]
+    has_port = any(a == "--port" for a in extra)
+    standalone = "--standalone" in extra
+
+    if not standalone and not has_port:
+        detected = detect_serial_port()
+        if detected:
+            print(f"[atcs] Auto-detected ESP32-S3 on {detected}")
+            cmd += ["--port", detected]
+        else:
+            print("[atcs] No ESP32-S3 serial port detected; running in --standalone mode")
+            cmd.append("--standalone")
+
+    cmd += extra
+    print("[atcs] Running:", " ".join(cmd))
+    return subprocess.call(cmd, cwd=str(ROOT))
+
+
+def run_tests(target: str) -> int:
+    py = find_python()
+    rc = 0
+
+    if target in ("all", "vision"):
+        print("[atcs] Running vision test suite...")
+        rc |= subprocess.call([py, "-m", "unittest", "discover", "-s", "tests"], cwd=str(VISION_DIR))
+
+    if target in ("all", "controller"):
+        print("[atcs] Running controller test suite...")
+        rc |= subprocess.call(
+            [py, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"],
+            cwd=str(CONTROLLER_DIR),
+        )
+
+    if target in ("all", "firmware"):
+        print("[atcs] Running native C++17 firmware test suite...")
+        cxx = shutil.which("clang++") or shutil.which("g++")
+        if not cxx:
+            print("[atcs] Error: clang++ or g++ not found for native firmware tests.")
+            return 1
+        tests = sorted((FIRMWARE_DIR / "test").glob("test_*.cpp"))
+        for test_cpp in tests:
+            bin_path = Path("/tmp") / f"atcs_{test_cpp.stem}"
+            compile_cmd = [
+                cxx, "-std=c++17", "-I", str(FIRMWARE_DIR / "include"),
+                str(test_cpp), str(FIRMWARE_DIR / "src" / "SignalOutputs.cpp"),
+                "-o", str(bin_path),
+            ]
+            if subprocess.call(compile_cmd) != 0 or subprocess.call([str(bin_path)]) != 0:
+                rc = 1
+    return rc
+
+
+def run_flash() -> int:
+    pio = shutil.which("pio")
+    if not pio:
+        print("[atcs] Error: PlatformIO CLI ('pio') not found in PATH.")
+        return 1
+    cmd = [pio, "run", "-e", "esp32s3_n16r8", "-t", "upload"]
+    print("[atcs] Running:", " ".join(cmd))
+    return subprocess.call(cmd, cwd=str(FIRMWARE_DIR))
+
+
+def main(argv: list[str]) -> int:
+    if not argv or argv[0] in ("-h", "--help", "help"):
+        print_help()
+        return 0
+
+    cmd = argv[0]
+    rest = argv[1:]
+
+    if cmd == "vision":
+        if not rest:
+            print("[atcs] Error: provide a video path or --sources map (e.g., ./atcs vision video.mp4 --hud-open)")
+            return 2
+        return run_vision(rest[0], rest[1:])
+    if cmd in ("dashboard", "hil"):
+        return run_dashboard(rest)
+    if cmd == "test":
+        target = rest[0] if rest else "all"
+        if target not in ("all", "vision", "controller", "firmware"):
+            print(f"[atcs] Unknown test target: {target}. Choose: all, vision, controller, firmware.")
+            return 2
+        return run_tests(target)
+    if cmd == "flash":
+        return run_flash()
+
+    # Shorthand: ./atcs "video.mp4" --hud-open ...
+    return run_vision(cmd, rest)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

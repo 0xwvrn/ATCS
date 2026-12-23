@@ -1248,3 +1248,9 @@
 - **Changed:** Stopped the running HIL dashboard daemon (`task-9218`), uploaded `Screen Recording 2026-12-20 at 11.11.17 PM.mov` (`1920×1080`, `69.5 s`) to Google Drive (`1RlnMOFq2r6sUo7ejO0xYoqpFtTfl4hlO`), and built a fresh 16-slide pure-white presentation (`1iNw66XFb-uyduJY5l_TmOJ0J-n9S1kF7uvomdRiQ6ZI`: 1 Title + 14 Content Slides + 1 Thank You) with AEC logos, clean diagrams (`Figures 4.1, 4.5, 4.6, 6.1`), physical ESP32-S3 breadboard photograph, live perception HUD, redesigned HIL dashboard visual + clickable Drive video link on Slide 12, and speaker notes on every slide. No repository code files were modified.
 - **Verified:** Exported and visually inspected thumbnails for Slides 1, 5, 8, 11, 12, and 14 (`white_qa_new_s*.png`), fixed minor line wrapping on Slides 1 and 8 (`Executed 2 operations in 1 batch call`, exit code `0`).
 - **Status:** Completed.
+
+### [2026-12-24] - Create Unified `./atcs` CLI Run Script
+- **Requested:** Create a root `./atcs` run script supporting shortcuts such as `./atcs "vid source" --hud-open` as well as dashboard, test suites, and firmware flashing.
+- **Changed:** Created executable launcher script `atcs` in the repository root (`/Users/dhritiman/Documents/dev/atcs/atcs`) supporting video shorthand (`./atcs <video> --hud-open`), explicit `vision` (single or multi-approach `N=...,S=...`), `dashboard`, `test [all|vision|controller|firmware]`, and `flash`, with automatic venv Python, UVH-26 weights, Apple Silicon MPS, and ESP32-S3 serial port auto-detection (falling back to `--standalone` if unplugged).
+- **Verified:** Ran `chmod +x atcs`, `./atcs --help`, and `./atcs test controller` (`12/12` tests passed, exit code `0`).
+- **Status:** Completed.
