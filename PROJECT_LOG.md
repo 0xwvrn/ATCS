@@ -940,3 +940,311 @@
 - **Changed:** Committed `firmware/` (`a80fa48`) and `controller/` (`0a710d0`) for the `GPIO 8, 17, 18` EW pin remap; committed updated submodule pointers, `.agents/skills/verify-vision/features/live-perception-pipeline.md`, and `PROJECT_LOG.md` in root (leaving `validation_results/` and `vision/weights/` untracked).
 - **Verified:** `git status --short` across root and all 3 submodules confirms zero modified tracked files remain. Not pushed.
 - **Status:** Completed.
+
+### [2026-12-19] - Generate MCA 3rd Semester Mini Project Report in Google Docs
+- **Requested:** Write the full MCA 3rd Semester Mini Project Report (Abstract, List of Abbreviations, Chapters 1–7, IEEE References, Appendices A–C) with A4 print-friendly minimal-color diagrams in Google Docs, describing YOLOv11-S trained on UVH-26, omitting removed/experimental features, using clear module names instead of Stage A/B, and inserting screenshot placeholders.
+- **Changed:** No repository source files modified. Created Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` (`ATCS — MCA 3rd Semester Mini Project Report`, paged A4, Times New Roman styling, 13 auto-fitted tables, 6 monochrome matplotlib diagrams embedded at 468 pt width).
+- **Verified:** Abstract word count (`132` words), visually inspected generated monochrome PNG diagrams before embedding, verified `gdocs readonly toc`, `gdocs readonly list-images`, and `gdocs readonly word-count` (`7,075` words). Note: Figure 4.1 was inserted twice during a Drive rate-limit retry; left for user deletion/approval per non-destructive policy.
+- **Status:** Completed.
+
+### [2026-12-19] - Humanize & Format MCA Project Report in Google Docs
+- **Requested:** Humanize report prose, replace green inline-code text with bold, start every chapter on a new page, add a Table of Contents with exact page numbers and page-number footers, keep only supercritical code segments, and use Subsystem + Filename + Description (without full paths) in Module Description.
+- **Changed:** No repository source files modified. Updated Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` (`ATCS — MCA 3rd Semester Mini Project Report`): humanized prose across all 7 chapters, replaced all inline backticks (`0` remaining) with bold text, shortened Section 5.2 to `Subsystem | Filename | Description`, trimmed code blocks to 3 supercritical snippets in Section 5.4 + 1 in Appendix A, re-embedded all 6 monochrome diagrams (removing the earlier duplicate Figure 4.1), inserted 10 page breaks (before Abstract, Chapters 1–7, References, Appendix A), and populated all 52 Table of Contents page numbers from the exported 35-page PDF.
+- **Verified:** Abstract `149` words, `0` inline backticks, `6` unique images at `468 pt` A4 width, `10` chapter page breaks, and `52/52` Table of Contents rows updated with exact PDF page numbers. Note: `gdocs` CLI does not support inserting live dynamic footer page-number fields (`Insert -> Page numbers` in Google Docs UI required).
+- **Status:** Completed.
+
+### [2026-12-19] - Book-Style TOC & Expanded Code Segments in MCA Report
+- **Requested:** Replace the bordered Markdown-style Table of Contents with a book-style dot-leader Table of Contents and expand Section 5.4 Important Code Segments up to the 3-page limit.
+- **Changed:** No repository source files modified. Updated Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q`: replaced the TOC table with borderless dot-leader paragraphs (bold chapters, indented subsections, occupying pages 1–2); expanded Section 5.4 to 6 core code segments (`vehicle_taxonomy.py`, `approach_stream.py`, `queue_estimation.py`, `TelemetryParser.hpp`, `TrafficController.hpp`, `SignalOutputs.cpp`, spanning pages 23–25); re-embedded all 6 monochrome diagrams and 10 chapter page breaks; populated all 52 exact page numbers from the exported 36-page PDF (and restored `ESP32` after a `P32` substring collision).
+- **Verified:** `ES20 count: 0`, `ESP32 count: 40`, Section 5.4 span `p.23–25` (≤ 3 pages), and all 52 book-style TOC entries populated.
+- **Status:** Completed.
+
+### [2026-12-19] - MCA Project Report Review Fixes & Second Humanizer Pass
+- **Requested:** Address all actionable items from the external ATCS MCA mini-project report review and perform another `/humanizer` pass on the Google Doc report.
+- **Changed:** Updated scratch report draft (`ATCS_MCA_Project_Report.md`), Figure 4.1 (`generate_report_diagrams.py` -> `fig4_1_system_architecture.png`), and Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q`: corrected interlock terminology to independent software output interlock across prose and Figure 4.1; reconciled stress-test durations (65,500 Python ticks @ 100 ms / 1.82 h + 121,740 native C++ ticks / 1.99 h = 187,240 ticks / 3.81 h); renamed Sections 4.5 and 5.6; documented both host-side native C++ microbenchmark methodology and 30-minute physical ESP32-S3 `esp_timer_get_time()` hardware profiling; justified MODERATO-inspired equations and constants (3.5 s startup lost time, 1.0 PCU/s discharge rate); added Literature Review comparison table and traceable arXiv/HuggingFace UVH-26 citation (`arXiv:2511.02563`); fixed `resolve_pcu()` return formatting, explained pre-multiply overflow guard in `parseIntVal()`, documented 4-approach aggregation and formatted JSON in Appendix B, verified `--port` vs `--http-port 8765` in Appendix C; added explicit distinction between operational correctness and unmeasured traffic-efficiency metrics (6.5) and vision-to-PCU error propagation limitation (7.3). No repository source files were modified.
+- **Verified:** Exported 37-page A4 PDF verified with 0 blank pages, 6/6 monochrome diagrams embedded, 10 chapter page breaks, 52/52 exact TOC page numbers populated, 0 inline green-text backticks, 0 stale `hardware interlock` mentions, and all 50 `ESP32` occurrences intact.
+- **Status:** Completed (9/10 review items resolved; only the 3 physical/live screenshots in Section 5.5 remain for user insertion).
+
+### [2026-12-19] - Redesign HIL Dashboard (Precision Dark TMC Console)
+- **Requested:** Redesign the Closed-Loop HIL Web Dashboard (`/impeccable redesign the dashboard`) with a Precision Dark TMC Console theme and single-screen zero-scroll cockpit layout.
+- **Changed:** Updated `DASHBOARD_HTML` in `controller/hil_dashboard.py` with a matte charcoal-obsidian palette (`#0b0d10` / `#11141a` / `#171b23`), single-screen `100vh` cockpit grid, slim top telemetry bar with live phase pill and ESP32-S3 link status, HiDPI Retina intersection canvas (CAD grid, zebra crosswalks, double-amber center median, class-differentiated vehicle silhouettes, live per-leg PCU badges, vehicle PCU legend), compact hairline-divided command rail (NS/EW GPIO LED mirrors, tabular-nums phase/countdown/regime strip, calibrated load-ratio gauge with 0.50/1.00 threshold ticks, Auto/Manual traffic state controls, 3-segment IRC:93 profile selector, scenario/failsafe grid, and serving-axis-highlighted approach table). No backend Python simulation, controller, or serial API logic was changed.
+- **Verified:** `py_compile` passed, all 12 controller unit tests passed (`unittest discover -p "test_*.py"`), restarted live dashboard connected to ESP32-S3 (`/dev/cu.usbmodem5B900309611`), and visually verified rendered `1440x900` screenshot via `impeccable shot` (zero scroll, zero clipping, live hardware sync confirmed).
+- **Status:** Completed.
+
+### [2026-12-19] - Regenerate High-Legibility 300-DPI A4 Report Diagrams
+- **Requested:** Make all text inside the MCA project report diagrams clearly readable on A4.
+- **Changed:** Rewrote `generate_report_diagrams.py` (scratch) to render all 6 diagrams at exact 1:1 A4 content width (`6.5 in`, `300 DPI`) instead of `10.44 in` (which previously shrank labels by 0.62× in Google Docs), increased typography to true 8–10.5 pt print sizes with high-contrast dark ink (`#0F172A` / `#1E293B`), routed Figure 4.1's `Live` arrow cleanly outside the HIL Dashboard box, stacked Figure 4.4's Class and Sequence diagrams full-width top/bottom, and updated all 6 diagrams and TOC page numbers in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q`. No repository source files were modified.
+- **Verified:** Visually inspected all 6 regenerated 300-DPI PNGs (`fig4_1` through `fig5_1`) confirming crisp readable text and zero box overflows; exported 40-page A4 PDF and populated all 52/52 exact TOC page numbers.
+- **Status:** Completed.
+
+### [2026-12-19] - Compact Report Diagrams to Eliminate Page Whitespace
+- **Requested:** Reduce wasted whitespace in the MCA project report diagrams and pagination.
+- **Changed:** Tightened vertical heights and outer margins of all 6 diagrams in `generate_report_diagrams.py` (`4.3 in`, `4.4 in`, `3.9 in`, `5.3 in`, `3.7 in`, `4.2 in` at `6.5 in` 1:1 A4 width and `300 DPI`) while preserving 7.6–10 pt print legibility; rebuilt Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` with the compact diagrams, 10 chapter page breaks, and updated TOC page numbers. No repository source files were modified.
+- **Verified:** Exported PDF dropped from 40 to **37 A4 pages** with **0 blank pages**, 6/6 compact diagrams embedded, and 52/52 exact TOC page numbers populated.
+- **Status:** Completed.
+
+### [2026-12-19] - Deslop Firmware Codebase & Test Suites
+- **Requested:** Run `/deslop` across the entire firmware codebase (`include/`, `src/`, `test/`).
+- **Changed:** Removed unused includes (`<esp_system.h>`, `<algorithm>`, `<numeric>`, `<vector>`, `<iomanip>`, `<cstring>`), dead struct fields (`StressTestMetrics` unused counters) and unused mock method (`MockByteStream::clear()`), redundant zero-assignments in `SignalOutputs.cpp`, numbered/redundant AI comments across headers and tests, and decorative `---` test-heading dividers across `RuntimeProfiler.hpp`, `SignalOutputs.hpp`, `SignalOutputs.cpp`, `TrafficController.hpp`, `main.cpp`, `benchmark_runtime_profile.cpp`, `stress_test_native.cpp`, `test_signal_outputs.cpp`, `test_runtime_profiler.cpp`, `test_telemetry_receiver.cpp`, `test_firmware_integration.cpp`, and `test_traffic_controller.cpp`. Behavior unchanged.
+- **Verified:** All 8/8 native C++17 verification suites (`verify_firmware.sh build-native` + `drive all`) passed (`rc=0`) and PlatformIO `pio run -e esp32s3_n16r8` succeeded in 2.44s (RAM 6.0%, Flash 4.7%).
+- **Status:** Completed.
+
+### [2026-12-19] - Upload Deslopped Firmware & Execute Full Test Suites
+- **Requested:** Upload the deslopped firmware to the ESP32-S3 and execute the test suites.
+- **Changed:** No files modified. Stopped the background HIL dashboard to release `/dev/cu.usbmodem5B900309611` and flashed the ESP32-S3.
+- **Verified:** `pio run -e esp32s3_n16r8 -t upload` succeeded in 7.06s (RAM 6.0%, Flash 4.7%, hash verified); Firmware native C++17 suites 8/8 passed (`rc=0`); Controller unittest 12/12 passed (0.733s); Vision unittest 71/71 passed (6.707s).
+- **Status:** Completed.
+
+### [2026-12-19] - 30-Minute ESP32-S3 Hardware Runtime Profiling Run (5 / 10 / 15 min)
+- **Requested:** Execute the long hardware profiling test suite on the ESP32-S3 for 5 minutes (Idle), 10 minutes (Normal 2 Hz), and 15 minutes (Stress 10 Hz + 5% fuzz/dropouts).
+- **Changed:** No repository files modified. Temporarily flashed ESP32-S3 with `-DATCS_ENABLE_PROFILER`, ran `scripts/run_profiling_test.py` across all three regimes (logs saved to scratch `profiling_2026_12_19/`), and reflashed the clean production firmware (profiler disabled).
+- **Verified:** All 30 minutes (157 windows / 78,500 hardware loop iterations) completed with **0 safety/failsafe violations**:
+  - Idle (5 min, 29 windows): FSM tick 4.74 µs avg, GPIO 2.99 µs avg, SRAM 369,484 B, stack 5,964 B free.
+  - Normal 2 Hz (10 min, 55 windows, 4,680 valid pkts): FSM tick 6.76 µs avg, GPIO 2.45 µs avg, Parser 63.59 µs avg, SRAM delta 0 B.
+  - Stress 10 Hz (15 min, 73 windows, 2.36 MB RX, 29,247 valid / 1,448 rejected / 242 overflows): FSM tick 7.05 µs avg, GPIO 2.31 µs avg, Parser 39.31 µs avg (1 µs min fast-reject), SRAM 369,440 B (-44 B), stack 5,836 B free.
+  - Production firmware restored cleanly (`[SUCCESS] Took 10.76s`, RAM 6.0%, Flash 4.7%).
+- **Status:** Completed.
+
+### [2026-12-19] - Remove Non-Applicable ERD & Host-Only Firmware Tests from Report
+- **Requested:** Remove non-applicable sections (e.g., ERD) from the MCA project report and keep only firmware tests executed directly on the physical ESP32-S3 hardware.
+- **Changed:** Updated scratch report draft (`ATCS_MCA_Project_Report.md`) and Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q`: removed Section 4.4 (ERD) and `ERD` abbreviation, renumbered Chapter 4 sections (`4.4` Data Schema, `4.5` UML Diagrams, `4.6` UI Design); removed all host-side native C++17 firmware test suites (`8 native suites`, `stress_test_native.cpp`, `clang++` native testing, host-side `benchmark_runtime_profile.cpp` microbenchmark) and replaced them with the verified 30-minute physical ESP32-S3 hardware profiling audit (5 min Idle, 10 min Normal 2 Hz, 15 min Stress 10 Hz + 5% fuzz/dropouts, 78,500 hardware ticks, 0 violations) and live 6-LED HIL verification. No repository source files were modified.
+- **Verified:** Exported PDF verified at **37 A4 pages** with **0 blank pages**, 6/6 compact 300-DPI diagrams embedded, 10 chapter page breaks, and **51/51** exact TOC page numbers populated.
+- **Status:** Completed.
+
+### [2026-12-20] - Expand Appendix A (Selected Source Code) in MCA Report
+- **Requested:** Add more substantive, core source code to Appendix A of the MCA project report.
+- **Changed:** Expanded Appendix A in scratch `ATCS_MCA_Project_Report.md` and Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` with 4 verbatim firmware segments (zero duplication with Section 5.4): `A.1` full MODERATO-inspired 3-regime green allocator (`TrafficController.hpp`), `A.2` bounded serial framing & oversized-packet discard recovery (`TelemetryReceiver.hpp`), `A.3` internal safety & runaway clearance invariant monitor (`TrafficController.hpp`), and `A.4` ESP32-S3 50 Hz main control loop (`main.cpp`). No repository source files were modified.
+- **Verified:** Exported PDF verified at **40 A4 pages** with **0 blank pages**, 6/6 compact 300-DPI diagrams embedded, 10 chapter page breaks, and **51/51** exact TOC page numbers populated.
+- **Status:** Completed.
+
+### [2026-12-20] - Rename MODERATO to Load-Adaptive Congestion Control Across Code, Report & Diagrams
+- **Requested:** Use **Load-Adaptive Congestion Control** in the report/diagrams and a clear one-word identifier (`congestion`) in code instead of `MODERATO`.
+- **Changed:** Renamed all 143 `MODERATO` references across 13 code files (`firmware/`, `controller/`, `vision/tests/`) to `CongestionRegime`, `enable_congestion`, `setCongestionEnabled`, `isCongestionEnabled`, `congestion_cmd`, `max_step_down_s`, `evaluate_congestion_regime`, and JSON key `"congestion"` (filename `controller/tests/test_moderato.py` left intact without renaming). Updated scratch `generate_report_diagrams.py`, `ATCS_MCA_Project_Report.md`, and Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` to **Load-Adaptive Congestion Control** while preserving the academic citation to Hayashi & Sugimoto (MODERATO, 1999) in Chapter 2.1 Literature Review and References [7].
+- **Verified:** Firmware native C++17 suites 8/8 passed (`rc=0`); Controller unittest 12/12 + congestion prototype suite 9/9 passed; Vision unittest 71/71 passed; ESP32-S3 reflashed cleanly (`[SUCCESS] Took 8.75s`, RAM 6.0%, Flash 4.7%); exported PDF verified at **40 A4 pages** with **0 blank pages**, 6/6 compact 300-DPI diagrams embedded, and **51/51** exact TOC page numbers populated.
+- **Status:** Completed.
+
+### [2026-12-20] - Flush-Right TOC Alignment & Remove Duplicate Figure Captions
+- **Requested:** Align Table of Contents page numbers cleanly at the rightmost edge and remove duplicate `Figure X.Y:` text lines from the report body (keeping titles inside the images).
+- **Changed:** Updated scratch `ATCS_MCA_Project_Report.md` and Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q`: replaced ragged ASCII dot-leader TOC lines with a full-width 2-column flush-right TOC (`| :--- | ---: |`, auto-fitted to 403/65 pt across full 468 pt A4 width, white header shading), removed all 6 standalone `Figure X.Y:` caption lines from the document body while preserving the titles inside all 6 PNGs. No repository source files were modified.
+- **Verified:** Exported PDF verified at **41 A4 pages** with **0 blank pages**, 6/6 compact 300-DPI diagrams embedded, 10 chapter page breaks, and **51/51** exact TOC page numbers populated.
+- **Status:** Completed.
+
+### [2026-12-20] - Reorder Abbreviations/Abstract & Start TOC Numbering at List of Abbreviations
+- **Requested:** Set top/bottom margins to 0.8 in, place Abstract on its own page after List of Abbreviations, and start page numbering at 1 from List of Abbreviations.
+- **Changed:** Updated scratch `ATCS_MCA_Project_Report.md` and Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q`: moved `List of Abbreviations` before `Abstract` in both TOC and body, inserted 11 page breaks so `List of Abbreviations` and `Abstract` each start on separate pages, and renumbered all 51 TOC entries starting at `List of Abbreviations = Page 1`. No repository source files were modified.
+- **Verified:** Exported PDF verified at **42 total pages** with **0 blank pages**, 6/6 compact 300-DPI diagrams embedded, and **51/51** TOC page numbers populated (`List of Abbreviations` p. 1, `Abstract` p. 3, `Chapter 1` p. 4 ... `Appendix C` p. 38).
+- **Status:** Completed (top/bottom `0.8 in` margins and dynamic footer page numbers require 2 clicks in Google Docs UI as `gdocs` CLI does not expose margin/footer APIs).
+
+### [2026-12-20] - Surgically Insert Perception HUD & HIL Dashboard Screenshots in Report
+- **Requested:** Add real Perception HUD and HIL Dashboard screenshots into Section 5.5 of the Google Doc (leaving Screenshot 5.1 physical breadboard photo for the user, and leaving everything else in the doc untouched), and ask before adding any perception pipeline test results.
+- **Changed:** Captured live `1920×1080` OpenCV perception HUD frame (`perception_hud_capture.png`, `Q=28, 23.8 PCU, Inflow=6.5 PCU`) from `demo_videos/north.mp4` and surgically inserted it (Screenshot 5.2) along with the live `1440×900` hardware-connected HIL Dashboard screenshot (`hil_dashboard_redesign.png/1440x900.png`, Screenshot 5.3) into Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q`. No other parts of the doc or repository source files were modified.
+- **Verified:** Visually inspected `perception_hud_capture.png` and `1440x900.png` before upload; both images inserted cleanly and placeholder prefixes updated to clean captions.
+- **Status:** Completed.
+
+### [2026-12-20] - Add Keywords to Abstract in MCA Report
+- **Requested:** Add a Keywords line to the Abstract of the MCA project report.
+- **Changed:** Surgically appended a `Keywords:` line to the Abstract in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` and scratch `ATCS_MCA_Project_Report.md`. No other document content or repository source files were modified.
+- **Verified:** `gdocs mutate sed` replaced 1/1 occurrence cleanly.
+- **Status:** Completed.
+
+### [2026-12-20] - Expand & Humanize Abstract (<200 Words)
+- **Requested:** Make the Abstract slightly longer (<200 words) and apply a `/humanizer` pass.
+- **Changed:** Surgically replaced the Abstract paragraph in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` with a humanized 178-word version. No other document content or repository source files were modified.
+- **Verified:** Word count verified at 178 words (< 200); `gdocs mutate replace` updated 1/1 occurrence cleanly.
+- **Status:** Completed.
+
+### [2026-12-20] - Add Controller Logic & Scenario Test Cases to Report (Section 6.2)
+- **Requested:** Include test cases for controller logic and scenarios in the MCA project report.
+- **Changed:** Surgically appended 4 test-case rows (`TC-10` through `TC-13`) to the Section 6.2 Test Cases table in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` covering Load-Adaptive Congestion Control & manual override, early gap-out & 50 s anti-starvation, single-camera degraded partial & total blackout fallback, and IRC:93 timing profiles. No other document content or repository files were modified.
+- **Verified:** All 4 `gdocs mutate add-row` calls succeeded on the `Test ID,Module,Test Scenario,Expected Outcome,Status` table.
+- **Status:** Completed.
+
+### [2026-12-20] - Replace Screenshot 5.2 with Real CCTV Perception HUD Capture
+- **Requested:** Remove the AI-generated video perception screenshot and replace it with a screenshot captured from real test traffic footage.
+- **Changed:** Captured live perception HUD frame (`perception_hud_real.png`, `960×540`, `INFLOW: 34.9 PCU (3.84/s, Tot:38)`) from real traffic footage (`demo_videos/south.mp4`) and atomically replaced Screenshot 5.2 in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` (`--index 38528 --replace`). No other document content or repository files were modified.
+- **Verified:** Visually inspected `perception_hud_real.png` (zero AI watermark, real CCTV footage with live detections and HUD banner); atomic swap succeeded cleanly.
+- **Status:** Completed.
+
+### [2026-12-20] - Update Screenshot 5.2 from Downloads/test_traffic.mp4
+- **Requested:** Use `~/Downloads/test_traffic.mp4` for Screenshot 5.2 in the MCA project report.
+- **Changed:** Captured live perception HUD frame (`perception_hud_test_traffic.png`, `1920×1080`) from `/Users/dhritiman/Downloads/test_traffic.mp4` and atomically replaced Screenshot 5.2 in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` (`--index 38528 --replace`). No other document content or repository files were modified.
+- **Verified:** Atomic swap succeeded cleanly.
+- **Status:** Completed.
+
+### [2026-12-20] - Remove Gemini Logo from Screenshot 5.2 in MCA Report
+- **Requested:** Remove the Gemini diamond logo from Screenshot 5.2 in the MCA project report.
+- **Changed:** Inpainted the bottom-right logo area on `perception_hud_test_traffic.png` -> `perception_hud_clean.png` (OpenCV `INPAINT_TELEA`, 4,258 px) and atomically replaced Screenshot 5.2 in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` (`--index 38528 --replace`). No other document content or repository files were modified.
+- **Verified:** Visually inspected `perception_hud_clean.png` confirming seamless asphalt with zero artifacts; atomic swap succeeded cleanly.
+- **Status:** Completed.
+
+### [2026-12-20] - Human-Voice Prose Audit & Em-Dash Removal on MCA Report
+- **Requested:** Edit the MCA project report in Google Docs following the provided human-editing rubric (zero em-dashes, selective uneven edits, no repeated structural shapes, zero reality-insistence or flagged AI words).
+- **Changed:** Applied surgical in-place edits directly to Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` (preserving all diagrams, screenshots, tables, page breaks, and TOC): removed all 5 em-dashes (prose, Reference [8], and empty table cells), replaced `actual PCU demand` with `measured PCU demand`, broke the repeated `Three practical ... First ... Second ... Third ...` shape in Section 6.5, and broke repeated `, so` cause-to-benefit tails in Section 5.3.3. No repository source files were modified.
+- **Verified:** Post-edit audit confirmed **0** em-dashes, **0** reality-insistence words, and **0** flagged AI words across the entire document.
+- **Status:** Completed.
+
+### [2026-12-20] - Save Global Document Writing Style Rule
+- **Requested:** Persist the approved anti-AI human-voice writing rules globally for all future documents (`/learn`).
+- **Changed:** Created `/Users/dhritiman/.gemini/config/rules/document-writing-style.md` (~3.2 KB, within the 24 KB global rule limit). No repository source files were modified.
+- **Verified:** File created cleanly with valid YAML frontmatter and concise, complete rules.
+- **Status:** Completed.
+
+### [2026-12-20] - Add Preliminary Pages to MCA Mini Project Report
+- **Requested:** Add Cover Page, Title Page, Certificate, and Acknowledgement (with AEC logo from `~/Downloads/logo_small.webp`, HoD Dr. Jyoti Prakash Goswami, Academic Session 2026-2027) before the Table of Contents in the Google Doc (`1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q`).
+- **Changed:** Inserted four page-broken preliminary pages (Cover Page, Title Page, Certificate from the Guide and the HoD, Acknowledgement) ahead of the Table of Contents in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q`, converted and embedded `/Users/dhritiman/Downloads/logo_small.webp` as PNGs on Cover, Title, and Certificate pages, and applied alignment, bold, underline, and font-size formatting. No repository code files were modified.
+- **Verified:** All `gdocs mutate` insert, image upload, and formatting commands completed with exit code `0`.
+- **Status:** Completed.
+
+### [2026-12-20] - Format Preliminary Pages Before Table of Contents
+- **Requested:** Properly format the Cover Page, Title Page, Certificate, and Acknowledgement before the Table of Contents.
+- **Changed:** Rebuilt and formatted all 91 front-matter paragraphs in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` from inherited `HEADING_2` to `normal` 11 pt Times New Roman with explicit title sizing, centered AEC logos, justified Certificate/Acknowledgement prose, left-aligned signature blocks, and right-aligned Acknowledgement sign-off. No repository code files were modified.
+- **Verified:** Exported PDF (`41` pages total, down from `45`) and visually verified that all four preliminary pages fit cleanly on one page each before the Table of Contents, followed by exit-0 alignment updates on Certificate and Acknowledgement.
+- **Status:** Completed.
+
+### [2026-12-20] - Fill Student Names and Roll Numbers in Preliminary Pages
+- **Requested:** Fill in *Submitted By* details for Dhritiman Das (`2581200881`), Abhinash Sarmah (`2581200876`), and Apurba Sarmah (`2581200879`).
+- **Changed:** Replaced all `[STUDENT NAME]` / `[ROLL NO.]` placeholders across Cover Page, Title Page, Certificate, and Acknowledgement in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q`, updated Certificate wording to plural ("students"), and bolded all three student names. No repository code files were modified.
+- **Verified:** All 8 `gdocs mutate replace` and `format-text` commands exited with status `0`.
+- **Status:** Completed.
+
+### [2026-12-20] - Update Submission Date to 21 December 2026
+- **Requested:** Set submission date to 21 (21 December 2026).
+- **Changed:** Replaced `Date: [TO BE PROVIDED]` with `Date: 21 December 2026` on the Certificate page in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` (`Submission date` was no longer present on the Title Page). No repository code files were modified.
+- **Verified:** `gdocs mutate replace` replaced 1 occurrence with exit status `0`.
+- **Status:** Completed.
+
+### [2026-12-20] - Set Project Guide to HoD (Dr. Jyoti Prakash Goswami)
+- **Requested:** Set Project Guide to HoD (`Dr. Jyoti Prakash Goswami`, `Head of the Department`).
+- **Changed:** Replaced all 4 occurrences of `[PROJECT GUIDE NAME]` with `Dr. Jyoti Prakash Goswami` and all 4 occurrences of `[DESIGNATION]` with `Head of the Department` across the preliminary pages in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q`, and bolded all 7 occurrences of `Dr. Jyoti Prakash Goswami`. No repository code files were modified.
+- **Verified:** All `gdocs mutate replace` and `format-text` commands exited with status `0`.
+- **Status:** Completed.
+
+### [2026-12-20] - Re-insert Title Page After Cover Page
+- **Requested:** Add the Title Page after the Cover Page in the MCA Mini Project Report.
+- **Changed:** Inserted a page break and the formatted Title Page (`A MINI PROJECT REPORT`, ASTU MCA block, AEC logo, all three student names/roll numbers, Dr. Jyoti Prakash Goswami as guide, Department of Computer Applications footer, and `Academic session 2026-2027 / Submission date: 21 December 2026`) right after the Cover Page in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q`. No repository code files were modified.
+- **Verified:** All `gdocs mutate` insert, logo upload, and formatting calls completed with exit status `0`.
+- **Status:** Completed.
+
+### [2026-12-20] - Rebuild Table of Contents, List of Figures, and List of Tables
+- **Requested:** Reformat the Table of Contents to match the academic reference layout and add List of Figures and List of Tables for the ATCS report.
+- **Changed:** Replaced the Table of Contents in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` with a centered bold-underlined **TABLE OF CONTENTS** (55 entries: Certificate through Abstract in Roman numerals `ii`–`x`, Chapters 1–7, Bibliography/References, and Appendices A–C in Arabic numerals `1`–`32`), followed by standalone page-broken **LIST OF FIGURES** (9 ATCS figures/screenshots) and **LIST OF TABLES** (13 ATCS tables) with exact PDF-verified page numbers, centered underlined headings, and bold header rows only. No repository code files were modified.
+- **Verified:** Exported rendered PDF (`43` pages total), extracted exact page numbers programmatically via `PDFKit`, visually inspected rendered pages 5–8 (`toc_final_p5.png`–`toc_final_p8.png`), patched Table 4.1 (`12`), and verified all polish commands exited with status `0`.
+- **Status:** Completed.
+
+### [2026-12-20] - Replace Roll No. with Regd No. in Report
+- **Requested:** Replace `Roll No.` with `Regd No.` across the Google Doc without modifying any other content.
+- **Changed:** Replaced all `12` occurrences of `Roll No.` with `Regd No.` in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q`. No other document content or repository files were modified.
+- **Verified:** `gdocs mutate replace` exited with status `0` (`Replaced 12 occurrences.`).
+- **Status:** Completed.
+
+### [2026-12-20] - Full Academic Editorial Review and Revision of ATCS Report
+- **Requested:** Review and revise the entire ATCS MCA 3rd Semester mini-project report for academic readability, progressive technical depth, reduced repetition, British English consistency, and factual accuracy while preserving existing structure, genuine experimental results, and user edits.
+- **Changed:** Applied 78 surgical in-place text revisions across the Abstract, Chapters 1–7, and Appendix C in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` and synced 67 updated page numbers in-place across the Table of Contents, List of Figures, and List of Tables via a single batch call. No preliminary page user edits, images, diagrams, or repository code files were altered.
+- **Verified:** Post-edit text audit confirmed `0` em-dashes, `12/12` `Regd No.` preserved, `0` `/dev/cu.usbmodem` paths, `0` `-O3` flags, consistent British English (only verbatim reference title/proper noun unchanged), and exact PDF-verified pagination (`42` pages total, Chapter 1 = Page 1 through Appendix C = Page 31).
+- **Status:** Completed.
+
+### [2026-12-20] - Complete Academic & Technical Revision, Redrawn Diagrams, and Final Deliverables
+- **Requested:** Perform a complete academic, technical-accuracy, and diagram revision of the ATCS MCA 3rd Semester mini-project report and export submission-ready PDF and editable DOCX deliverables.
+- **Changed:**
+  - Verified actual source code (`main.cpp`, `SignalOutputs.cpp`, `TrafficController.hpp`, `UVH-26-MV-YOLOv11-S.pt`) and 30-minute profiling logs (`profile-normal.txt`) to resolve hardware timing, memory denominator, and safety-mode distinctions.
+  - Redrew all 6 existing diagrams at 300 DPI (1:1 A4 width `6.5 in`) removing low-level config clutter and NEMA TS2 compliance claims, added **Figure 4.6 (Hardware Circuit Diagram)** and **Figure 6.1 (ESP32-S3 30-Minute Profiling & Memory Chart)**, and swapped/inserted all 8 figures into Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q`.
+  - Applied deep chapter-by-chapter technical accuracy, British English, duplicate-numbering, PCU/worked-example, Figure 5.2–5.4 numbering, and cross-platform Appendix C revisions.
+  - Synced all 34 updated page numbers in TOC, List of Figures, and List of Tables, removed stray list bullets on Section 4.7/Figure 4.6, and exported final A4 PDF and editable DOCX files in scratch. No repository code files were modified.
+- **Verified:** Visually inspected all 8 redrawn diagrams plus rendered final PDF QA pages (`44` pages total), confirmed `0` em-dashes, `12/12` `Regd No.` preserved, and verified clean export of both `ATCS_MCA_3rd_Sem_Mini_Project_Report_Final.pdf` (`5.2 MB`) and `ATCS_MCA_3rd_Sem_Mini_Project_Report_Final.docx` (`5.2 MB`).
+- **Status:** Completed.
+
+### [2026-12-20] - Complete Submission-Ready Revision, Diagram Redraws, and Final Exports
+- **Requested:** Perform a complete academic, technical accuracy, diagram, and layout revision of the ATCS MCA 3rd Semester mini-project report, redrawing conceptual diagrams without low-level clutter, adding hardware circuit and profiling figures, resolving technical discrepancies against source code and logs, and exporting final PDF/DOCX deliverables.
+- **Changed:** Regenerated all 6 existing diagrams (`fig4_1_architecture.png`–`fig5_1_methodology.png`) at 300 DPI / 6.5 in A4 width and swapped them in-place; added **Figure 4.6** (`fig4_6_circuit.png` ESP32-S3 active-HIGH 6-LED circuit) and **Figure 6.1** (`fig6_1_profiling.png` measured latency & memory chart); applied 30 deep accuracy/academic revisions across Chapters 1–7 and Appendix C in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q`; synced 34 TOC/LOF/LOT page numbers in-place; removed stray bullet on Figure 4.6; exported final PDF and DOCX. No repository code files were modified.
+- **Verified:** Verified source facts against `firmware/src/main.cpp`, `firmware/src/SignalOutputs.cpp`, `firmware/include/TrafficController.hpp`, `vision/weights/uvh26/UVH-26-MV-YOLOv11-S.pt`, and `profiling_2026_12_19/profile-normal.txt`; visually inspected regenerated diagrams and final PDF pages; confirmed exit code `0` on final PDF (`5.2 MB`) and DOCX (`5.2 MB`) exports.
+- **Status:** Completed.
+
+### [2026-12-20] - Standardise Table Border Colours Across Report
+- **Requested:** Make the borders of the first few tables (Table of Contents, List of Figures, List of Tables) match the light-grey border colour used by the later tables.
+- **Changed:** Rebuilt Tables 1–3 via markdown batch compilation in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` to apply the exact `#DADCE0` (`0.75 pt` solid) borders matching Tables 4+, restored column widths (`403/65 pt` and `65/338/65 pt`), and verified/cleaned all 12 affected cell titles in Tables 2–3. No repository code files were modified.
+- **Verified:** Confirmed via `dump-body` that Tables 1–5 all report identical `rgb(0.8549, 0.8627, 0.8784)` (`#DADCE0`) `0.75 pt` borders and every row in Tables 1–3 matches cleanly.
+- **Status:** Completed.
+
+### [2026-12-20] - Document Genuine Custom YOLO Training Progression in Report
+- **Requested:** Document the team's actual earlier custom YOLO training runs in `vision/runs/detect/` alongside adopting the pretrained UVH-26 multiclass model for final deployment.
+- **Changed:** Updated Sections 5.3.1 and 6.5 in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` to report the verified local Apple M2 MPS training runs (`atcs_vehicle_detector`: `75.6% mAP@50`, `72.5%` precision, `67.9%` recall over 48 epochs; `model_p2_960_safe`: `69.9% mAP@50` over 60 epochs; `atcs_multiclass_p2_960`: `23.7% mAP@50` over 60 epochs) and explain how those empirical results motivated adopting the pretrained `UVH-26-MV-YOLOv11-S.pt` multiclass checkpoint. No repository code files were modified.
+- **Verified:** Metrics read directly from `vision/runs/detect/*/args.yaml` and `results.csv`; both `gdocs mutate replace` calls exited with status `0` (`Replaced 1 occurrences.` each).
+- **Status:** Completed.
+
+### [2026-12-20] - Add Guwahati Local Dataset Fine-Tuning to Future Scope
+- **Requested:** Mention in Future Scope (Section 7.4) that the UVH-26 weights will be fine-tuned using a local traffic dataset from Guwahati.
+- **Changed:** Appended a numbered future enhancement item in Section 7.4 of Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` covering fine-tuning the UVH-26 YOLOv11-S weights on a locally collected Guwahati traffic dataset. No repository code files were modified.
+- **Verified:** `gdocs mutate replace` exited with status `0` (`Replaced 1 occurrences.`).
+- **Status:** Completed.
+
+### [2026-12-20] - Rewrite Section 7.4 Future Enhancements
+- **Requested:** Completely rewrite Section 7.4 (Future Enhancements), removing INT8 TensorRT fluff and structuring proper points around deployable field hardware, local Guwahati fine-tuning, multi-junction coordination, and multi-sensor fusion.
+- **Changed:** Replaced Section 7.4 in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` with six grounded, bold-headed future enhancement points (Local Guwahati Fine-Tuning, Deployable Field Hardware, Multi-Intersection Coordination, Multi-Sensor Fusion, Comparative Traffic-Efficiency Evaluation, and Emergency-Vehicle Preemption & Pedestrian Phases). No repository code files were modified.
+- **Verified:** Batch replacement and all 6 bold formatting calls exited with status `0`.
+- **Status:** Completed.
+
+### [2026-12-20] - Simplify and Format Section 7.4 Future Enhancements
+- **Requested:** Reformat Section 7.4 properly and rewrite it in the clearest, easiest-to-understand language possible.
+- **Changed:** Rewrote Section 7.4 in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` in plain, jargon-free English, applied a numbered list (`1.`–`6.`), set `11 pt` Times New Roman justified paragraphs with `3/4 pt` spacing, and bolded all six lead-in headings. No repository code files were modified.
+- **Verified:** All `gdocs mutate` batch, bullet, paragraph, and text formatting calls exited with status `0`.
+- **Status:** Completed.
+
+### [2026-12-20] - Final Academic & Terminology Polish Directly in Google Doc (No PDF Export)
+- **Requested:** Perform a complete final revision directly in the Google Doc (without generating a PDF): simplify terminology, remove low-level firmware/hardware clutter, combine duplicate Acknowledgement paragraphs, fix Use Case actors / FSM labels / LED circuit symbols, expand Section 5.3.2 inflow & double-counting explanation, fix HUD box colours and dashboard load-regime note, clean 78,500 profiling statement, remove empty Section 4.6 item, and add Section 4.7 and Figures 4.6 / 6.1 to TOC and List of Figures.
+- **Changed:** Regenerated and swapped Figures 4.3, 4.5, and 4.6 in-place; deleted empty 3rd numbered item in Section 4.6; applied 33 surgical prose/terminology/consistency revisions directly in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q`; added Section 4.7 to TOC and Figures 4.6 & 6.1 to List of Figures. No PDF was generated and no repository code files were modified.
+- **Verified:** Verified HUD BGR colours against `vision/perception/visualization.py` (`(0,255,128)` Green stop-line, `(0,220,255)` Yellow-Amber moving inflow, `(255,200,0)` Cyan upstream); all `gdocs mutate` swap, replace, delete, and add-row commands exited with status `0`.
+- **Status:** Completed.
+
+### [2026-12-20] - Match Prescribed MCA 3rd Semester Report Structure Exactly
+- **Requested:** Align the Google Doc structure, preliminary page order, Abstract length, and all chapter/section headings to match the prescribed MCA 3rd Semester Mini Project Report structure exactly.
+- **Changed:** Moved **Abstract** (trimmed to `138` words, within the `100–150` word requirement) before **Table of Contents** in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q`, updated TOC preliminary order (`Certificate → Acknowledgement → Abstract → List of Figures → List of Tables → List of Abbreviations`), and renamed headings to `Chapter 2: Literature Review / Existing System`, `4.4 Database Design`, `5.5 Screenshots of the Application`, `5.6 Database Implementation`, `Bibliography / References`, and `Appendix A: Source Code (Selected Portions)`. No repository code files were modified.
+- **Verified:** All `gdocs mutate` delete, insert, replace, format, and batch calls exited with status `0`.
+- **Status:** Completed.
+
+### [2026-12-20] - Restore Long Abstract Before Table of Contents
+- **Requested:** Use the longer Abstract (~185 words) in place of the 138-word Abstract.
+- **Changed:** Replaced the Abstract body paragraph (positioned before Table of Contents) in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` with the full ~185-word Abstract incorporating the verified 14-label / 13-supported-class UVH-26 wording and simplified terminology. No repository code files were modified.
+- **Verified:** `gdocs mutate replace` exited with status `0` (`Replaced 1 occurrences.`).
+- **Status:** Completed.
+
+### [2026-12-20] - Embed Physical Hardware Prototype Photograph and Update Section 5.5 Heading
+- **Requested:** Insert the uploaded physical ESP32-S3 breadboard photograph into the Google Doc and replace "Screenshots" in Section 5.5 with an appropriate heading covering both software visuals and the captured hardware photograph.
+- **Changed:** Resized the uploaded photograph cleanly (`1200×791`, 200 DPI / 6.0 in width), replaced the `[INSERT FIGURE 5.2 ...]` placeholder in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q` with the real photograph and caption (*Figure 5.2: Physical ESP32-S3-DevKitC-1 Breadboard Prototype showing Live Signal Operation (North-South Green and East-West Red Illuminated)*), renamed Section 5.5 and its TOC entry to `5.5 System Outputs and Hardware Prototype`, and updated List of Figures row `5.2` to remove `(placeholder)`. No repository code files were modified.
+- **Verified:** All `gdocs mutate` replace and image upload commands completed with exit status `0`; zero placeholders remain in the report.
+- **Status:** Completed.
+
+### [2026-12-20] - Add Centered Figure Captions Below All Diagrams
+- **Requested:** Add `Figure X.Y:` caption lines below diagrams where missing.
+- **Changed:** Inserted and formatted (`10 pt` bold Times New Roman, centered) `Figure X.Y:` caption lines directly below all 8 diagrams (`Figures 4.1–4.6`, `Figure 5.1`, and `Figure 6.1`) in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q`. No repository code files were modified.
+- **Verified:** All `gdocs mutate` batch, paragraph, and text formatting calls exited with status `0`.
+- **Status:** Completed.
+
+### [2026-12-20] - Final Proofreading, Layout Pass, and Submission PDF Export
+- **Requested:** Perform a strict 10-point final proofreading and formatting pass without rewriting chapters or expanding content, and export the final submission-ready PDF.
+- **Changed:** Deleted the duplicate page break before Chapter 1 (eliminating the blank page), tightened Table 1 (TOC) to `9.5 pt` so `APPENDIX C` no longer spills onto List of Figures, tightened Appendix A–C code blocks to `8.5 pt` (eliminating any lone closing brace and filling the final page cleanly with `1,616` chars), deleted the empty bullet in Section 5.3.3, corrected `FR6` (flashing all-red on FSM safety faults vs. solid all-red on output interlock violations), standardised all remaining UVH-26 14-label / 13-supported-class / 1-excluded descriptions, replaced `any host PC` with `PC capable of running the computer vision pipeline`, synced 32 page numbers across TOC/LOF/LOT in one batch call, and exported the final submission PDF. No repository code files were modified.
+- **Verified:** Audited the exported 44-page PDF (`ATCS_MCA_3rd_Sem_Mini_Project_Report_Submission.pdf`) via `PDFKit`: `0` blank pages, exact preliminary sequence (`p5` Abstract, `p6–7` TOC, `p8` LOF, `p9` LOT, `p10` Abbreviations, `p11` Chapter 1), `1,616` chars on final page (`p44`), and 100% synced TOC/LOF/LOT page numbers.
+- **Status:** Completed.
+
+### [2026-12-20] - Final Readability and Humanisation Pass
+- **Requested:** Perform a final readability and humanisation pass in clear, natural Indian academic English suitable for MCA 3rd Semester students and viva explanation, simplifying technical jargon while preserving accuracy, formulas, diagrams, and verified results.
+- **Changed:** Simplified the Abstract and dense passages across Chapters 1–7 in Google Doc `1o50qQqDWtyg0UwcbrmxYMxm1rccVE9roZSA-XY2OS2Q`, replacing overly technical expressions (*dwell hysteresis*, *temporal median queue smoothing*, *output conflict interlock*, *camera-loss fallback*, *stream liveness*, *zero-heap/deterministic* overuse) with plain, purpose-led explanations while keeping all formulas, worked examples, diagrams, and verified test results intact. No repository code files were modified.
+- **Verified:** All 21 applicable `gdocs mutate replace` edits applied with exit status `0`.
+- **Status:** Completed.
+
+### [2026-12-20] - Update ATCS Google Slides Deck to Final Presentation
+- **Requested:** Update presentation `1cnQ_kOJqEDKchXoma7iGVbm1mV2qCjQo1KMPNd61d4o` (*ATCS 3rd Sem Progress Presentation (Simplified)*) into the final MCA 3rd Semester presentation.
+- **Changed:** Updated all 12 existing slides in-place (preserving theme and layout) to match the finalised report: Slide 1 Regd Nos (`2581200876`, `2581200879`, `2581200881`), `Dr. Jyoti Prakash Goswami (HoD)`, and `21 December 2026`; global footers and slide numbers (`13` slides); YOLOv11-S (UVH-26 14-label / 13-class) + ByteTrack + 7-frame median + moving inflow + 45 m corridor; 3 Load-Adaptive Congestion Regimes and IRC:93-inspired timing profiles; final verified testing metrics (`71/71` vision, `34/34` controller, `65,500` stress steps, `30-min` ESP32-S3 test `78,500` iterations, `4.74–7.05 µs` FSM, `6.0%` RAM / `4.7%` Flash, `0` violations); completed timeline; updated Future Enhancements (Guwahati fine-tuning, deployable hardware, multi-junction coordination, extra sensors, SUMO); updated IEEE references; and added **Slide 11 (Live Prototype & System Outputs)** with the physical ESP32-S3 breadboard photograph, live perception HUD, and redesigned HIL dashboard plus speaker notes. No repository code files were modified.
+- **Verified:** Exported and visually inspected thumbnails for Slides 1, 9, 11, and 12; applied polish fixes to Slide 1 guide pill fit and Slide 9 early local YOLOv8 label (`Executed 3 operations in 1 batch call`, exit code `0`).
+- **Status:** Completed.
+
+### [2026-12-20] - Expand ATCS Final Presentation to 14 Content Slides (+ Title & Thank You)
+- **Requested:** Adjust presentation `1cnQ_kOJqEDKchXoma7iGVbm1mV2qCjQo1KMPNd61d4o` to contain 12–15 content slides excluding Title and Thank You.
+- **Changed:** Added **Slide 9 (Hardware Circuit & Safety Architecture)** with `fig4_6_circuit.png` and 4-layer fault summary, **Slide 11 (ESP32-S3 Hardware Performance Results)** with `fig6_1_profiling.png` and 4 metric stat cards, and **Slide 16 (Thank You & Live Hardware Demonstration)** matching Slide 1's midnight-navy theme; updated Slide 15 (References) footer and renumbered all slide counters to `X / 16` (**14 content slides** excluding Title and Thank You). No repository code files were modified.
+- **Verified:** Exported and visually inspected thumbnails for Slides 9, 11, and 16 (`slide_qa_s9_circuit.png`, `slide_qa_s11_perf.png`, `slide_qa_s16_thanks.png`) confirming zero overlap and clean layout.
+- **Status:** Completed.
+
+### [2026-12-20] - Create Brand-New Clean White-Background 16-Slide Final Presentation
+- **Requested:** Redo the entire presentation from scratch with a clean white background, simple viva-ready explanations, 12–15 content slides (excluding Title & Thank You), and the newly recorded HIL Dashboard video from `~/Desktop`.
+- **Changed:** Stopped the running HIL dashboard daemon (`task-9218`), uploaded `Screen Recording 2026-12-20 at 11.11.17 PM.mov` (`1920×1080`, `69.5 s`) to Google Drive (`1RlnMOFq2r6sUo7ejO0xYoqpFtTfl4hlO`), and built a fresh 16-slide pure-white presentation (`1iNw66XFb-uyduJY5l_TmOJ0J-n9S1kF7uvomdRiQ6ZI`: 1 Title + 14 Content Slides + 1 Thank You) with AEC logos, clean diagrams (`Figures 4.1, 4.5, 4.6, 6.1`), physical ESP32-S3 breadboard photograph, live perception HUD, redesigned HIL dashboard visual + clickable Drive video link on Slide 12, and speaker notes on every slide. No repository code files were modified.
+- **Verified:** Exported and visually inspected thumbnails for Slides 1, 5, 8, 11, 12, and 14 (`white_qa_new_s*.png`), fixed minor line wrapping on Slides 1 and 8 (`Executed 2 operations in 1 batch call`, exit code `0`).
+- **Status:** Completed.
